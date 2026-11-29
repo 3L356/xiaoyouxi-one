@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ball Catch Game</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  overflow:hidden;
+}
+#canvas{
+  border:2px solid #444;
+  max-width:100%;
+  touch-action:none;
+}
+</style>
+<!-- Uncomment after site online & adsense approved -->
+<!--
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXXXX"
+     crossorigin="anonymous"></script>
+-->
+</head>
+<body>
+<canvas id="canvas" width="480" height="600"></canvas>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let audioCtx = null;
+
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function playSound(freq, duration, vol = 0.07){
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playWallHit(){ playSound(520, 0.09); }
+function playCatch(){ playSound(660, 0.11); }
+function playGameOverTune(){
+  if(!audioCtx) return;
+  const t = audioCtx.currentTime;
+  playSound(330, 0.18, 0.08);
+  setTimeout(()=>playSound(280, 0.18, 0.08), 180);
+  setTimeout(()=>playSound(220, 0.32, 0.08), 360);
+}
+
+// 游戏状态：start / play / over
+let gameState = "start";
+
+const paddle = {
+  w: 100,
+  h: 12,
+  x: canvas.width/2 - 50,
+  y: canvas.height - 30,
+  speed: 7
+}
+const ball = {
+  r: 10,
+  x: canvas.width/2,
+  y: canvas.height/2,
+  dx: 4,
+  dy: -4
+}
+let score = 0;
+let level = 1;
+let highScore = Number(localStorage.getItem("ballCatchHigh")) || 0;
+
+const keys = {
+  ArrowLeft: false,
+  ArrowRight: false
+};
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft' || e.keyCode === 37) {
+    keys.ArrowLeft = true;
+    e.preventDefault();
+  }
+  if (e.key === 'ArrowRight' || e.keyCode === 39) {
+    keys.ArrowRight = true;
+    e.preventDefault();
+  }
+  if (e.key === ' ' || e.keyCode === 32) {
+    if(gameState === "start"){
+      initAudio();
+      startGame();
+    }else if(gameState === "over"){
+      startGame();
+    }
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup', function(e) {
+  if (e.key === 'ArrowLeft' || e.keyCode === 37) keys.ArrowLeft = false;
+  if (e.key === 'ArrowRight' || e.keyCode === 39) keys.ArrowRight = false;
+});
+
+let isMove = false;
+canvas.addEventListener('touchstart', e=>{
+  isMove = false;
+})
+canvas.addEventListener('touchmove', e=>{
+  isMove = true;
+  e.preventDefault();
+  if(gameState !== "play") return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const touchX = e.touches[0].clientX - rect.left;
+  const pos = touchX * scaleX;
+  paddle.x = pos - paddle.w / 2;
+  if(paddle.x < 0) paddle.x = 0;
+  if(paddle.x + paddle.w > canvas.width) paddle.x = canvas.width - paddle.w;
+})
+canvas.addEventListener('touchend', ()=>{
+  if(!isMove){
+    if(gameState === "start"){
+      initAudio();
+      startGame();
+    }else if(gameState === "over"){
+      startGame();
+    }
+  }
+})
+
+function startGame(){
+  score=0;
+  level=1;
+  ball.x=canvas.width/2;
+  ball.y=canvas.height/2;
+  ball.dx=4;
+  ball.dy=-4;
+  paddle.x=canvas.width/2 - 50;
+  gameState = "play";
+}
+function gameOverFunc(){
+  gameState = "over";
+  playGameOverTune();
+  if(score > highScore){
+    highScore = score;
+    localStorage.setItem("ballCatchHigh", highScore);
+  }
+}
+
+function draw(){
+  const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+  grad.addColorStop(0,'#1a2a6c');
+  grad.addColorStop(0.5,'#b21f1f');
+  grad.addColorStop(1,'#fdbb2d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  if(gameState === "start"){
+    ctx.fillStyle="#fff";
+    ctx.font="32px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("Ball Catch", canvas.width/2, 160);
+    ctx.font="20px Arial";
+    ctx.fillText("Swipe / Arrow keys to move", canvas.width/2, 220);
+    ctx.fillText("Tap or Space to start", canvas.width/2, 260);
+    ctx.fillText("Best Score: "+highScore, canvas.width/2, 320);
+    ctx.textAlign="left";
+    return;
+  }
+
+  ctx.fillStyle="#42a5f5";
+  ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);
+
+  ctx.beginPath();
+  ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+  ctx.fillStyle="#ffca28";
+  ctx.fill();
+  ctx.closePath();
+
+  ctx.fillStyle="#fff";
+  ctx.font="20px Arial";
+  ctx.fillText("Score: "+score,10,25);
+  ctx.fillText("Level: "+level,10,50);
+  ctx.fillText("Best: "+highScore,10,75);
+
+  if(gameState === "over"){
+    ctx.fillStyle="#fff";
+    ctx.font="30px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("Game Over",canvas.width/2, canvas.height/2 - 30);
+    ctx.font="22px Arial";
+    ctx.fillText("Tap screen / Space to restart",canvas.width/2, canvas.height/2 + 10);
+    ctx.textAlign="left";
+  }
+}
+
+function update(){
+  if(gameState !== "play") return;
+
+  if(keys.ArrowLeft && paddle.x>0) paddle.x -= paddle.speed;
+  if(keys.ArrowRight && paddle.x + paddle.w < canvas.width) paddle.x += paddle.speed;
+
+  if(ball.x-ball.r <0 || ball.x+ball.r>canvas.width) {
+    ball.dx *= -1;
+    playWallHit();
+  }
+  if(ball.y-ball.r <0) {
+    ball.dy *= -1;
+    playWallHit();
+  }
+
+  if(ball.y+ball.r >= paddle.y
+    && ball.x > paddle.x
+    && ball.x < paddle.x + paddle.w){
+    ball.dy *= -1;
+    playCatch();
+    score++;
+    if(score % 5 === 0){
+      level++;
+      if(ball.dy>0) ball.dy += 0.5;
+      else ball.dy -= 0.5;
+      if(ball.dx>0) ball.dx += 0.25;
+      else ball.dx -= 0.25;
+    }
+  }
+
+  if(ball.y+ball.r > canvas.height){
+    gameOverFunc();
+  }
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
