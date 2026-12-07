@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Minigame | Free Casual Mini Games</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>Play Minigame</h1>
+            </div>
+            <div class="header-right">
+                <p>Free casual mini<br>games</p>
+            </div>
+        </header>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search games...">
+        </div>
+
+        <!-- ========= Native Banner 原生广告【首页展示】 ========= -->
+        <script async fetchpriority="high" data-cfasync="false"
+        src="https://bauval.org/21/dc96d1d7dfa0195bb6a59ae286511341">
+        </script>
+        <div id="container-dc96d1d7dfa0195bb6a59ae286511341"></div>
+        <!-- ======================================================= -->
+
+        <div class="game-list" id="gameList">
+            <!-- JS自动渲染游戏卡片 -->
+        </div>
+    </div>
+
+<script>
+// ========= 【游戏清单！新增游戏只在这里加一行】 =========
+const GAME_LIST = [
+    {
+        name: "Ball Catch",
+        nameCN: "接球游戏",
+        desc: "Swipe to catch the ball",
+        url: "games/Catch Ball.html",
+        thumb: "games/CatchBall/thumb.png",
+        useAnimatePreview: true // 标记：使用小球动画预览，不加载图片
+    }
+    // 以后加新游戏，直接复制上面这块：
+    // ,{
+    //     name: "xxx",
+    //     nameCN: "xxx中文",
+    //     desc: "...",
+    //     url: "games/xxx/index.html",
+    //     thumb: "games/xxx/thumb.png",
+    //     useAnimatePreview: false
+    // }
+];
+// =====================================================
+
+const gameListEl = document.getElementById('gameList');
+const searchInput = document.getElementById('searchInput');
+
+// 渲染卡片
+function render(list) {
+    gameListEl.innerHTML = '';
+    list.forEach(game=>{
+        const card = document.createElement('a');
+        card.className = 'game-card';
+        card.href = game.url;
+
+        // 判断：是动画预览，还是图片缩略图
+        if(game.useAnimatePreview){
+            card.innerHTML = `
+                <div class="card-img">
+                    <div class="game-screen">
+                        <div class="ball"></div>
+                        <div class="paddle"></div>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">${game.name}</div>
+                    <div class="card-desc">${game.desc}</div>
+                </div>
+            `
+        }else{
+            card.innerHTML = `
+                <div class="thumb">
+                    <img src="${game.thumb}" alt="${game.name}">
+                </div>
+                <h3>${game.name}</h3>
+                <p>${game.desc}</p>
+            `
+        }
+        gameListEl.appendChild(card);
+    })
+}
+
+// 搜索逻辑：匹配英文名字 / 中文名字
+function searchGame(keyword) {
+    const kw = keyword.toLowerCase().trim();
+    const filter = GAME_LIST.filter(g=>
+        g.name.toLowerCase().includes(kw) || g.nameCN.includes(kw)
+    )
+    render(filter);
+}
+
+// 初始化渲染全部
+render(GAME_LIST);
+searchInput.addEventListener('input', (e)=>{
+    searchGame(e.target.value)
+})
+</script>
+
+<!-- Social Bar 悬浮广告，全部页面共用，放在body末尾 -->
+<script data-cfasync="false" src="https://bauval.org/14/0b6f6969625d29740e85c0481eff198c"></script>
+</body>
+</html>
