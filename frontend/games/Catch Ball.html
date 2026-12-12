@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ball Catch Game</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  overflow:hidden;
+}
+#canvas{
+  border:2px solid #444;
+  max-width:100%;
+  touch-action:none;
+}
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.7);
+  z-index:99;
+  align-items:center;
+  justify-content:center;
+}
+.modal-content{
+  background:#fff;
+  color:#222;
+  padding:24px;
+  border-radius:16px;
+  width:80%;
+  max-width:320px;
+  text-align:center;
+}
+.modal-content h3{margin:0 0 12px}
+.modal-content p{margin-bottom:20px;color:#444}
+.modal-btn-group{display:flex;gap:10px;justify-content:center}
+.modal-btn{
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  font-size:15px;
+  color:#fff;
+  cursor:pointer;
+}
+.btn-revive{background:#28a745}
+.btn-restart{background:#22a7f0}
+</style>
+</head>
+<body>
+<canvas id="canvas" width="480" height="600"></canvas>
+
+<div class="modal" id="gameOverModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Game Over</h3>
+    <p><span id="scoreText">Score</span>: <span id="finalScore">0</span></p>
+    <div class="modal-btn-group">
+      <button class="modal-btn btn-revive" id="btnRevive">Revive Once</button>
+      <button class="modal-btn btn-restart" id="btnRestart">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const langPack = {
+  zh: {
+    title: "接球小游戏",
+    swipeTip: "滑动 / 方向键移动挡板",
+    startTip: "点击屏幕或空格开始",
+    score: "分数",
+    level: "关卡",
+    best: "最高分",
+    gameOver: "游戏结束",
+    revive: "复活一次",
+    restart: "重新开始"
+  },
+  en: {
+    title: "Ball Catch",
+    swipeTip: "Swipe / Arrow keys to move",
+    startTip: "Tap or Space to start",
+    score: "Score",
+    level: "Level",
+    best: "Best Score",
+    gameOver: "Game Over",
+    revive: "Revive Once",
+    restart: "Restart"
+  },
+  ko: {
+    title: "공 받기",
+    swipeTip: "스와이프 / 방향키로 이동",
+    startTip: "탭하거나 스페이스로 시작",
+    score: "점수",
+    level: "레벨",
+    best: "최고점",
+    gameOver: "게임 오버",
+    revive: "한 번 부활",
+    restart: "다시 시작"
+  },
+  es: {
+    title: "Atrapar la Pelota",
+    swipeTip: "Desliza / Flechas para moverte",
+    startTip: "Toca o pulsa Espacio para empezar",
+    score: "Puntuación",
+    level: "Nivel",
+    best: "Mejor puntuación",
+    gameOver: "Fin del juego",
+    revive: "Revivir una vez",
+    restart: "Reiniciar"
+  },
+  fr: {
+    title: "Attrape Balle",
+    swipeTip: "Glisser / Flèches pour bouger",
+    startTip: "Appuyer ou Espace pour commencer",
+    score: "Score",
+    level: "Niveau",
+    best: "Meilleur score",
+    gameOver: "Fin de partie",
+    revive: "Ressusciter une fois",
+    restart: "Redémarrer"
+  },
+  de: {
+    title: "Ball Fangen",
+    swipeTip: "Wischen / Pfeiltasten zum Bewegen",
+    startTip: "Tippen oder Leertaste zum Starten",
+    score: "Punktzahl",
+    level: "Stufe",
+    best: "Rekord",
+    gameOver: "Spiel vorbei",
+    revive: "Einmal wiederbeleben",
+    restart: "Neu starten"
+  },
+  pt: {
+    title: "Pega a Bola",
+    swipeTip: "Deslize / Setas para mover",
+    startTip: "Toque ou Espaço para começar",
+    score: "Pontuação",
+    level: "Nível",
+    best: "Melhor pontuação",
+    gameOver: "Fim de jogo",
+    revive: "Reviver uma vez",
+    restart: "Reiniciar"
+  },
+  ru: {
+    title: "Поймай мяч",
+    swipeTip: "Свайп / стрелки для движения",
+    startTip: "Коснитесь или пробел для старта",
+    score: "Счёт",
+    level: "Уровень",
+    best: "Рекорд",
+    gameOver: "Игра окончена",
+    revive: "Воскреснуть один раз",
+    restart: "Начать заново"
+  },
+  ja: {
+    title: "ボールキャッチ",
+    swipeTip: "スワイプ / 矢印キーで移動",
+    startTip: "タップまたはスペースで開始",
+    score: "スコア",
+    level: "レベル",
+    best: "ベストスコア",
+    gameOver: "ゲームオーバー",
+    revive: "一度復活",
+    restart: "再スタート"
+  },
+  id: {
+    title: "Tangkap Bola",
+    swipeTip: "Geser / Tombol panah untuk gerak",
+    startTip: "Ketuk atau Spasi untuk mulai",
+    score: "Skor",
+    level: "Level",
+    best: "Skor Terbaik",
+    gameOver: "Game Selesai",
+    revive: "Hidup sekali lagi",
+    restart: "Mulai ulang"
+  },
+  vi: {
+    title: "Bắt Bóng",
+    swipeTip: "Vuốt / Phím mũi tên di chuyển",
+    startTip: "Chạm hoặc Space để bắt đầu",
+    score: "Điểm",
+    level: "Cấp",
+    best: "Điểm cao nhất",
+    gameOver: "Kết thúc",
+    revive: "Sống lại một lần",
+    restart: "Chơi lại"
+  },
+  tr: {
+    title: "Topu Yakala",
+    swipeTip: "Kaydır / Ok tuşlarıyla hareket",
+    startTip: "Dokun veya Boşluk tuşuyla başla",
+    score: "Skor",
+    level: "Seviye",
+    best: "En iyi skor",
+    gameOver: "Oyun bitti",
+    revive: "Bir kez diril",
+    restart: "Yeniden başla"
+  },
+  it: {
+    title: "Cattura la Palla",
+    swipeTip: "Scorri / Tasti freccia per muoverti",
+    startTip: "Tocca o Spazio per iniziare",
+    score: "Punteggio",
+    level: "Livello",
+    best: "Miglior punteggio",
+    gameOver: "Gioco finito",
+    revive: "Rivivi una volta",
+    restart: "Ricomincia"
+  },
+  nl: {
+    title: "Bal Vangen",
+    swipeTip: "Veg / Pijltjestoetsen om te bewegen",
+    startTip: "Tik of Spatie om te starten",
+    score: "Score",
+    level: "Level",
+    best: "Beste score",
+    gameOver: "Spel afgelopen",
+    revive: "Eén keer herleven",
+    restart: "Opnieuw beginnen"
+  },
+  pl: {
+    title: "Złap Piłkę",
+    swipeTip: "Przesuń / Strzałki do ruchu",
+    startTip: "Stuknij lub Spacja aby zacząć",
+    score: "Wynik",
+    level: "Poziom",
+    best: "Najlepszy wynik",
+    gameOver: "Koniec gry",
+    revive: "Ożyj raz",
+    restart: "Zacznij ponownie"
+  },
+  th: {
+    title: "จับบอล",
+    swipeTip: "สไลด์ / ปุ่มลูกศรเลื่อน",
+    startTip: "แตะหน้าจอหรือเว้นวรรคเพื่อเริ่ม",
+    score: "คะแนน",
+    level: "เลเวล",
+    best: "คะแนนดีที่สุด",
+    gameOver: "จบเกม",
+    revive: "ฟื้นคืนชีพหนึ่งครั้ง",
+    restart: "เล่นใหม่"
+  }
+};
+
+function getLang() {
+  const navLang = navigator.language || navigator.userLanguage;
+  if (navLang.startsWith("zh")) return "zh";
+  if (navLang.startsWith("ko")) return "ko";
+  if (navLang.startsWith("es")) return "es";
+  if (navLang.startsWith("fr")) return "fr";
+  if (navLang.startsWith("de")) return "de";
+  if (navLang.startsWith("pt")) return "pt";
+  if (navLang.startsWith("ru")) return "ru";
+  if (navLang.startsWith("ja")) return "ja";
+  if (navLang.startsWith("id")) return "id";
+  if (navLang.startsWith("vi")) return "vi";
+  if (navLang.startsWith("tr")) return "tr";
+  if (navLang.startsWith("it")) return "it";
+  if (navLang.startsWith("nl")) return "nl";
+  if (navLang.startsWith("pl")) return "pl";
+  if (navLang.startsWith("th")) return "th";
+  return "en";
+}
+const currentLang = getLang();
+function t(key) {
+  return langPack[currentLang]?.[key] ?? langPack.en[key];
+}
+
+const modal = document.getElementById('gameOverModal');
+const modalTitle = document.getElementById('modalTitle');
+const scoreTextEl = document.getElementById('scoreText');
+const finalScoreEl = document.getElementById('finalScore');
+const btnRevive = document.getElementById('btnRevive');
+const btnRestart = document.getElementById('btnRestart');
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let audioCtx = null;
+
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playSound(freq, duration, vol = 0.07){
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playWallHit(){ playSound(520, 0.09); }
+function playCatch(){ playSound(660, 0.11); }
+function playReviveSound(){ playSound(580,0.12); }
+function playGameOverTune(){
+  if(!audioCtx) return;
+  const t = audioCtx.currentTime;
+  playSound(330, 0.18, 0.08);
+  setTimeout(()=>playSound(280, 0.18, 0.08), 180);
+  setTimeout(()=>playSound(220, 0.32, 0.08), 360);
+}
+
+let gameState = "start";
+let canRevive = true;
+
+const paddle = {
+  w: 100,
+  h: 12,
+  x: canvas.width/2 - 50,
+  y: canvas.height - 30,
+  speed: 7
+};
+const ball = {
+  r: 10,
+  x: canvas.width/2,
+  y: canvas.height/2,
+  dx: 4,
+  dy: -4
+};
+let score = 0;
+let level = 1;
+let highScore = Number(localStorage.getItem("ballCatchHigh")) || 0;
+
+const keys = {
+  ArrowLeft: false,
+  ArrowRight: false
+};
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft' || e.keyCode === 37) {
+    keys.ArrowLeft = true;
+    e.preventDefault();
+  }
+  if (e.key === 'ArrowRight' || e.keyCode === 39) {
+    keys.ArrowRight = true;
+    e.preventDefault();
+  }
+  if (e.key === ' ' || e.keyCode === 32) {
+    if(gameState === "start"){
+      initAudio();
+      startGame();
+    }
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup', function(e) {
+  if (e.key === 'ArrowLeft' || e.keyCode === 37) keys.ArrowLeft = false;
+  if (e.key === 'ArrowRight' || e.keyCode === 39) keys.ArrowRight = false;
+});
+
+// 触摸：tap开始，只有游戏运行/复活暂停时才控制挡板
+canvas.addEventListener('touchstart', e=>{
+  if(gameState === "start"){
+    initAudio();
+    startGame();
+  }
+})
+canvas.addEventListener('touchmove', e=>{
+  if(gameState !== "play" && gameState !== "pauseBall") return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const touchX = e.touches[0].clientX - rect.left;
+  const pos = touchX * scaleX;
+  paddle.x = pos - paddle.w / 2;
+  if(paddle.x < 0) paddle.x = 0;
+  if(paddle.x + paddle.w > canvas.width) paddle.x = canvas.width - paddle.w;
+})
+
+function showModal(){
+  modalTitle.textContent = t("gameOver");
+  scoreTextEl.textContent = t("score");
+  finalScoreEl.textContent = score;
+  btnRevive.textContent = t("revive");
+  btnRestart.textContent = t("restart");
+  btnRevive.style.display = canRevive ? "block" : "none";
+  modal.style.display = "flex";
+}
+function hideModal(){
+  modal.style.display = "none";
+}
+
+function startGame(){
+  score=0;
+  level=1;
+  ball.x=canvas.width/2;
+  ball.y=canvas.height/2;
+  ball.dx=4;
+  ball.dy=-4;
+  paddle.x=canvas.width/2 - 50;
+  canRevive = true;
+  gameState = "play";
+  hideModal();
+}
+
+function gameOverFunc(){
+  gameState = "over";
+  playGameOverTune();
+  if(score > highScore){
+    highScore = score;
+    localStorage.setItem("ballCatchHigh", highScore);
+  }
+  showModal();
+}
+
+btnRevive.addEventListener("click", ()=>{
+  hideModal();
+  ball.x = canvas.width / 2;
+  ball.y = 80;
+  ball.dy = Math.abs(ball.dy);
+  canRevive = false;
+  playReviveSound();
+  gameState = "pauseBall";
+  setTimeout(()=>{
+    gameState = "play";
+  },700);
+});
+btnRestart.addEventListener("click", startGame);
+
+function draw(){
+  const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+  grad.addColorStop(0,'#1a2a6c');
+  grad.addColorStop(0.5,'#b21f1f');
+  grad.addColorStop(1,'#fdbb2d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  if(gameState === "start"){
+    ctx.fillStyle="#fff";
+    ctx.font="32px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(t("title"), canvas.width/2, 160);
+    ctx.font="20px Arial";
+    ctx.fillText(t("swipeTip"), canvas.width/2, 220);
+    ctx.fillText(t("startTip"), canvas.width/2, 260);
+    ctx.fillText(t("best") + ": "+highScore, canvas.width/2, 320);
+    ctx.textAlign="left";
+    return;
+  }
+
+  ctx.fillStyle="#42a5f5";
+  ctx.fillRect(paddle.x,paddle.y,paddle.w,paddle.h);
+
+  ctx.beginPath();
+  ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+  ctx.fillStyle="#ffca28";
+  ctx.fill();
+  ctx.closePath();
+
+  ctx.fillStyle="#fff";
+  ctx.font="20px Arial";
+  ctx.fillText(t("score") + ": "+score,10,25);
+  ctx.fillText(t("level") + ": "+level,10,50);
+  ctx.fillText(t("best") + ": "+highScore,10,75);
+}
+
+function update(){
+  // 方向键移动：play、pauseBall 才生效
+  if(gameState === "play" || gameState === "pauseBall"){
+    if(keys.ArrowLeft && paddle.x>0) paddle.x -= paddle.speed;
+    if(keys.ArrowRight && paddle.x + paddle.w < canvas.width) paddle.x += paddle.speed;
+  }
+  if(gameState !== "play") return;
+
+  if(ball.x-ball.r <0 || ball.x+ball.r>canvas.width) {
+    ball.dx *= -1;
+    playWallHit();
+  }
+  if(ball.y-ball.r <0) {
+    ball.dy *= -1;
+    playWallHit();
+  }
+
+  if (ball.y + ball.r >= paddle.y
+      && ball.y - ball.r <= paddle.y + paddle.h
+      && ball.x >= paddle.x
+      && ball.x <= paddle.x + paddle.w) {
+    ball.dy *= -1;
+    playCatch();
+    score++;
+    if(score % 3 === 0){
+      level++;
+      if(ball.dy>0) ball.dy += 0.5;
+      else ball.dy -= 0.5;
+      if(ball.dx>0) ball.dx += 0.25;
+      else ball.dx -= 0.25;
+    }
+  }
+
+  if(ball.y+ball.r > canvas.height){
+    gameOverFunc();
+    return;
+  }
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script src="../ad.js"></script>
+</body>
+</html>
