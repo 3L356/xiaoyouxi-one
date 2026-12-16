@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Obstacle Runner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  overflow:hidden;
+}
+#canvas{
+  border:2px solid #444;
+  max-width:100%;
+  touch-action:none;
+}
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.7);
+  z-index:99;
+  align-items:center;
+  justify-content:center;
+}
+.modal-content{
+  background:#fff;
+  color:#222;
+  padding:24px;
+  border-radius:16px;
+  width:80%;
+  max-width:320px;
+  text-align:center;
+}
+.modal-content h3{margin:0 0 12px}
+.modal-content p{margin-bottom:20px;color:#444}
+.modal-btn-group{display:flex;gap:10px;justify-content:center}
+.modal-btn{
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  font-size:15px;
+  color:#fff;
+  cursor:pointer;
+}
+.btn-revive{background:#28a745}
+.btn-restart{background:#22a7f0}
+</style>
+</head>
+<body>
+<canvas id="canvas" width="480" height="600"></canvas>
+
+<div class="modal" id="gameOverModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Game Over</h3>
+    <p><span id="scoreText">Score</span>: <span id="finalScore">0</span></p>
+    <div class="modal-btn-group">
+      <button class="modal-btn btn-revive" id="btnRevive">Revive Once</button>
+      <button class="modal-btn btn-restart" id="btnRestart">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const langPack = {
+  zh: {
+    title: "障碍跑酷",
+    swipeTip: "左右滑动切换跑道，躲避障碍",
+    startTip: "点击屏幕开始",
+    score: "分数",
+    level: "关卡",
+    best: "最高分",
+    gameOver: "游戏结束",
+    revive: "复活一次",
+    restart: "重新开始"
+  },
+  en: {
+    title: "Obstacle Runner",
+    swipeTip: "Swipe left/right to change lane",
+    startTip: "Tap screen to start",
+    score: "Score",
+    level: "Level",
+    best: "Best",
+    gameOver: "Game Over",
+    revive: "Revive Once",
+    restart: "Restart"
+  },
+  ko: {
+    title: "장애물 러너",
+    swipeTip: "좌우 스와이프로 차선 변경",
+    startTip: "화면을 눌러 시작",
+    score: "점수",
+    level: "레벨",
+    best: "최고점",
+    gameOver: "게임 오버",
+    revive: "한 번 부활",
+    restart: "다시 시작"
+  },
+  es: {
+    title: "Corredor de obstáculos",
+    swipeTip: "Desliza izq/der para cambiar carril",
+    startTip: "Toca la pantalla para empezar",
+    score: "Puntuación",
+    level: "Nivel",
+    best: "Mejor",
+    gameOver: "Fin del juego",
+    revive: "Revivir una vez",
+    restart: "Reiniciar"
+  },
+  fr: {
+    title: "Coureur d'obstacles",
+    swipeTip: "Gauche/droite pour changer de voie",
+    startTip: "Tapez l'écran pour commencer",
+    score: "Score",
+    level: "Niveau",
+    best: "Meilleur",
+    gameOver: "Game Over",
+    revive: "Ressusciter une fois",
+    restart: "Redémarrer"
+  },
+  de: {
+    title: "Hindernis Läufer",
+    swipeTip: "Links/Rechts Spur wechseln",
+    startTip: "Bildschirm antippen zum Starten",
+    score: "Punkte",
+    level: "Stufe",
+    best: "Rekord",
+    gameOver: "Spiel vorbei",
+    revive: "Einmal wiederbeleben",
+    restart: "Neu starten"
+  },
+  pt: {
+    title: "Corredor de Obstáculos",
+    swipeTip: "Esquerda/direita trocar faixa",
+    startTip: "Toque a tela para começar",
+    score: "Pontuação",
+    level: "Nível",
+    best: "Melhor",
+    gameOver: "Fim de jogo",
+    revive: "Reviver uma vez",
+    restart: "Reiniciar"
+  },
+  ru: {
+    title: "Бег с препятствиями",
+    swipeTip: "Влево/вправо сменить полосу",
+    startTip: "Нажмите экран для старта",
+    score: "Счёт",
+    level: "Уровень",
+    best: "Рекорд",
+    gameOver: "Игра окончена",
+    revive: "Воскресить раз",
+    restart: "Заново"
+  },
+  ja: {
+    title: "障害物ラン",
+    swipeTip: "左右スワイプでレーン変更",
+    startTip: "画面をタップして開始",
+    score: "スコア",
+    level: "レベル",
+    best: "ベスト",
+    gameOver: "ゲームオーバー",
+    revive: "一度復活",
+    restart: "再スタート"
+  },
+  id: {
+    title: "Pelari Rintangan",
+    swipeTip: "Kiri/kanan ganti jalur",
+    startTip: "Ketuk layar untuk mulai",
+    score: "Skor",
+    level: "Level",
+    best: "Terbaik",
+    gameOver: "Game Selesai",
+    revive: "Hidup sekali lagi",
+    restart: "Mulai Ulang"
+  },
+  vi: {
+    title: "Chạy Vượt Chướng Ngại",
+    swipeTip: "Trượt trái/phải đổi làn đường",
+    startTip: "Chạm màn hình để bắt đầu",
+    score: "Điểm",
+    level: "Cấp",
+    best: "Cao nhất",
+    gameOver: "Kết thúc",
+    revive: "Hồi sinh một lần",
+    restart: "Chơi lại"
+  },
+  tr: {
+    title: "Engel Koşusu",
+    swipeTip: "Sol/sağ şerit değiştir",
+    startTip: "Ekrana dokunarak başla",
+    score: "Skor",
+    level: "Seviye",
+    best: "En iyi",
+    gameOver: "Oyun Bitti",
+    revive: "Bir kere diril",
+    restart: "Yeniden Başla"
+  },
+  it: {
+    title: "Corsa ad ostacoli",
+    swipeTip: "Sinistra/destra cambia corsia",
+    startTip: "Tocca lo schermo per iniziare",
+    score: "Punteggio",
+    level: "Livello",
+    best: "Migliore",
+    gameOver: "Game Over",
+    revive: "Rianima una volta",
+    restart: "Ricomincia"
+  },
+  nl: {
+    title: "Obstakel Run",
+    swipeTip: "Links/rechts wissel baan",
+    startTip: "Tik scherm om te starten",
+    score: "Score",
+    level: "Level",
+    best: "Beste",
+    gameOver: "Game Over",
+    revive: "Eenmaal herleven",
+    restart: "Opnieuw beginnen"
+  },
+  pl: {
+    title: "Bieg przez przeszkody",
+    swipeTip: "Lewo/prawo zmień tor",
+    startTip: "Dotknij ekranu aby zacząć",
+    score: "Wynik",
+    level: "Poziom",
+    best: "Najlepszy",
+    gameOver: "Koniec gry",
+    revive: "Ożyj raz",
+    restart: "Restart"
+  },
+  th: {
+    title: "วิ่งหลบสิ่งกีดขวาง",
+    swipeTip: "ซ้าย/ขวาเปลี่ยนเลน",
+    startTip: "แตะหน้าจอเพื่อเริ่ม",
+    score: "คะแนน",
+    level: "เลเวล",
+    best: "สูงสุด",
+    gameOver: "จบเกม",
+    revive: "ฟื้นคืนชีพหนึ่งครั้ง",
+    restart: "เริ่มใหม่"
+  }
+};
+
+function getLang() {
+  const navLang = navigator.language || navigator.userLanguage;
+  if (navLang.startsWith("zh")) return "zh";
+  if (navLang.startsWith("ko")) return "ko";
+  if (navLang.startsWith("es")) return "es";
+  if (navLang.startsWith("fr")) return "fr";
+  if (navLang.startsWith("de")) return "de";
+  if (navLang.startsWith("pt")) return "pt";
+  if (navLang.startsWith("ru")) return "ru";
+  if (navLang.startsWith("ja")) return "ja";
+  if (navLang.startsWith("id")) return "id";
+  if (navLang.startsWith("vi")) return "vi";
+  if (navLang.startsWith("tr")) return "tr";
+  if (navLang.startsWith("it")) return "it";
+  if (navLang.startsWith("nl")) return "nl";
+  if (navLang.startsWith("pl")) return "pl";
+  if (navLang.startsWith("th")) return "th";
+  return "en";
+}
+const currentLang = getLang();
+function t(key) {
+  return langPack[currentLang]?.[key] ?? langPack.en[key];
+}
+
+const modal = document.getElementById("gameOverModal");
+const modalTitle = document.getElementById("modalTitle");
+const scoreTextEl = document.getElementById("scoreText");
+const finalScoreEl = document.getElementById("finalScore");
+const btnRevive = document.getElementById("btnRevive");
+const btnRestart = document.getElementById("btnRestart");
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let audioCtx = null;
+let bgmInterval = null;
+
+const LANE_COUNT = 3;
+const LANE_WIDTH = canvas.width / LANE_COUNT;
+
+let gameState = "start";
+let canRevive = true;
+let invincible = false;
+
+let player = {
+  lane: 1,
+  w: 36,
+  h: 38,
+  y: canvas.height - 130
+};
+let obstacles = [];
+let score = 0;
+let level = 1;
+let speed = 3.0;
+let highScore = Number(localStorage.getItem("runnerHighScore")) || 0;
+let scoreAcc = 0;
+const SCORE_PER_DIST = 120;
+
+let touchStartX = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function startBGM() {
+  initAudio();
+  if (bgmInterval) return;
+  const bgmGain = audioCtx.createGain();
+  bgmGain.gain.value = 0.5;
+  bgmGain.connect(audioCtx.destination);
+  const noteList = [220, 261.63, 293.66, 329.63];
+  let idx = 0;
+  bgmInterval = setInterval(() => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = noteList[idx];
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.22, audioCtx.currentTime + 0.08);
+    g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.45);
+    osc.connect(g);
+    g.connect(bgmGain);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.48);
+    idx = (idx + 1) % noteList.length;
+  }, 480);
+}
+
+function playSound(freq, duration, vol = 0.07) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = "sine";
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playHit() { playSound(180, 0.2, 0.1); }
+function playReviveSound() { playSound(580, 0.12); }
+function playGameOverTune() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  playSound(330, 0.18, 0.08);
+  setTimeout(() => playSound(280, 0.18, 0.08), 180);
+  setTimeout(() => playSound(220, 0.32, 0.08), 360);
+}
+
+function userTriggerAudio() {
+  initAudio();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  startBGM();
+}
+
+document.addEventListener("keydown", (e) => {
+  userTriggerAudio();
+  if (gameState !== "play") return;
+  if (e.key === "ArrowLeft") player.lane = Math.max(0, player.lane - 1);
+  if (e.key === "ArrowRight") player.lane = Math.min(LANE_COUNT - 1, player.lane + 1);
+});
+
+canvas.addEventListener("touchstart", (e) => {
+  userTriggerAudio();
+  touchStartX = e.touches[0].clientX;
+  if (gameState === "start") startGame();
+});
+canvas.addEventListener("touchend", (e) => {
+  if (gameState !== "play") return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (dx < -40) player.lane = Math.max(0, player.lane - 1);
+  if (dx > 40) player.lane = Math.min(LANE_COUNT - 1, player.lane + 1);
+});
+
+function getPlayerX() {
+  return player.lane * LANE_WIDTH + LANE_WIDTH / 2 - player.w / 2;
+}
+
+function showModal() {
+  modalTitle.textContent = t("gameOver");
+  scoreTextEl.textContent = t("score");
+  finalScoreEl.textContent = score;
+  btnRevive.textContent = t("revive");
+  btnRestart.textContent = t("restart");
+  btnRevive.style.display = canRevive ? "block" : "none";
+  modal.style.display = "flex";
+}
+function hideModal() {
+  modal.style.display = "none";
+}
+
+function startGame() {
+  score = 0;
+  scoreAcc = 0;
+  level = 1;
+  speed = 3.0;
+  obstacles = [];
+  player.lane = 1;
+  canRevive = true;
+  invincible = false;
+  gameState = "play";
+  hideModal();
+}
+
+function gameOverFunc() {
+  gameState = "over";
+  playHit();
+  playGameOverTune();
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("runnerHighScore", highScore);
+  }
+  showModal();
+}
+
+btnRevive.addEventListener("click", () => {
+  userTriggerAudio();
+  hideModal();
+  canRevive = false;
+  invincible = true;
+  obstacles = obstacles.filter(o => o.lane !== player.lane);
+  playReviveSound();
+  gameState = "play";
+  setTimeout(() => invincible = false, 1200);
+});
+btnRestart.addEventListener("click", () => {
+  userTriggerAudio();
+  startGame();
+});
+
+function spawnObstacle() {
+  const usedLanes = new Set();
+  obstacles.forEach(o => usedLanes.add(o.lane));
+  if (usedLanes.size >= 2) return;
+
+  // 每级只+4，后期间隙不会拉很大
+  const minGap = Math.max(55, 85 + (level - 1) * 4);
+
+  const topObs = obstacles.reduce((a, b) => (b.y < a.y ? b : a), { y: 9999 });
+  if (topObs.y < minGap) return;
+
+  let lane;
+  do {
+    lane = Math.floor(Math.random() * LANE_COUNT);
+  } while (usedLanes.has(lane));
+
+  let h;
+  const r = Math.random();
+  if (r < 0.65) {
+    h = 18 + Math.random() * 18;
+  } else if (r < 0.90) {
+    h = 36 + Math.random() * 24;
+  } else {
+    h = 60 + Math.random() * 35;
+  }
+
+  obstacles.push({
+    lane,
+    w: 32,
+    h,
+    y: -h
+  });
+}
+
+function checkCollision(obs) {
+  const px = getPlayerX();
+  const ox = obs.lane * LANE_WIDTH + LANE_WIDTH / 2 - obs.w / 2;
+  return px < ox + obs.w && px + player.w > ox && player.y < obs.y + obs.h && player.y + player.h > obs.y;
+}
+
+function update() {
+  if (gameState !== "play") return;
+
+  scoreAcc += speed;
+  if (scoreAcc >= SCORE_PER_DIST) {
+    score += 1;
+    scoreAcc -= SCORE_PER_DIST;
+    if (score % 6 === 0) {
+      level++;
+      speed += 0.12;
+    }
+  }
+
+  // 衰减很慢，高关卡也不容易空等
+  let spawnChance = 0.009 + Math.max(0, 0.0035 - level * 0.00012);
+  if (Math.random() < spawnChance) spawnObstacle();
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.y += speed;
+    if (!invincible && checkCollision(o)) {
+      gameOverFunc();
+      return;
+    }
+    if (o.y > canvas.height + o.h) obstacles.splice(i, 1);
+  }
+}
+
+function draw() {
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bgGrad.addColorStop(0, "#0f172a");
+  bgGrad.addColorStop(1, "#111827");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = "#223";
+  ctx.lineWidth = 2;
+  for (let i = 1; i < LANE_COUNT; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * LANE_WIDTH, 0);
+    ctx.lineTo(i * LANE_WIDTH, canvas.height);
+    ctx.stroke();
+  }
+
+  if (gameState === "start") {
+    ctx.fillStyle = "#fff";
+    ctx.font = "32px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(t("title"), canvas.width / 2, 160);
+    ctx.font = "20px system-ui, sans-serif";
+    ctx.fillText(t("swipeTip"), canvas.width / 2, 220);
+    ctx.fillText(t("startTip"), canvas.width / 2, 270);
+    ctx.fillText(t("best") + ": " + highScore, canvas.width / 2, 330);
+    ctx.textAlign = "left";
+    return;
+  }
+
+  ctx.fillStyle = "#e74c3c";
+  obstacles.forEach(o => {
+    const ox = o.lane * LANE_WIDTH + LANE_WIDTH / 2 - o.w / 2;
+    ctx.fillRect(ox, o.y, o.w, o.h);
+  });
+
+  ctx.save();
+  if (invincible) {
+    ctx.globalAlpha = Math.sin(Date.now() / 60) > 0 ? 1 : 0.25;
+  }
+  ctx.fillStyle = "#3498db";
+  const px = getPlayerX();
+  ctx.fillRect(px, player.y, player.w, player.h);
+  ctx.restore();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "20px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(t("score") + ": " + score, 10, 25);
+  ctx.fillText(t("level") + ": " + level, 10, 50);
+  ctx.fillText(t("best") + ": " + highScore, 10, 75);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script src="../ad.js"></script>
+</body>
+</html>

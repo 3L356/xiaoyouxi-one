@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Match 3 Slide</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  overflow:hidden;
+  color:#fff;
+  font-family:system-ui,sans-serif;
+}
+#canvas{
+  border:2px solid #444;
+  max-width:94vw;
+}
+.info{
+  width:min(320px,94vw);
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:6px;
+  font-size:16px;
+}
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.75);
+  z-index:99;
+  align-items:center;
+  justify-content:center;
+}
+.modal-content{
+  background:#fff;
+  color:#222;
+  padding:24px;
+  border-radius:16px;
+  width:80%;
+  max-width:300px;
+  text-align:center;
+}
+.modal-btn-group{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  margin-top:20px;
+}
+.modal-btn{
+  padding:9px 14px;
+  border:none;
+  border-radius:8px;
+  font-size:15px;
+  color:#fff;
+  cursor:pointer;
+}
+.btn-revive{background:#28a745}
+.btn-restart{background:#22a7f0}
+</style>
+</head>
+<body>
+<div class="info">
+  <div><span id="scoreTextLbl">Score</span>: <span id="scoreVal">0</span></div>
+  <div><span id="levelTextLbl">Level</span>: <span id="levelVal">1</span></div>
+</div>
+<canvas id="canvas" width="320" height="400"></canvas>
+<div class="modal" id="gameOverModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Game Over</h3>
+    <p><span id="finalScoreLbl">Score</span>: <span id="finalScore">0</span></p>
+    <div class="modal-btn-group">
+      <button class="modal-btn btn-revive" id="btnRevive">Revive Once</button>
+      <button class="modal-btn btn-restart" id="btnRestart">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const langPack = {
+  zh: {title:"连线消消乐",score:"分数",level:"关卡",gameOver:"游戏结束",revive:"复活一次",restart:"重新开始",howto:"手指滑动，连3个相同宝石消除，全部清空进入下一关"},
+  en: {title:"Match 3 Slide",score:"Score",level:"Level",gameOver:"Game Over",revive:"Revive Once",restart:"Restart",howto:"Slide finger to connect 3 same gems, clear all for next level"},
+  ko: {title:"매치3 슬라이드",score:"점수",level:"레벨",gameOver:"게임 오버",revive:"한 번 부활",restart:"다시 시작",howto:"손가락으로 같은 보석 3개 연결, 모두 비우면 다음 스테이지"},
+  es: {title:"Match 3 Slide",score:"Puntuación",level:"Nivel",gameOver:"Fin del juego",revive:"Revivir una vez",restart:"Reiniciar",howto:"Desliza para unir 3 gemas iguales, limpia todo para el siguiente nivel"},
+  fr: {title:"Match 3 Slide",score:"Score",level:"Niveau",gameOver:"Game Over",revive:"Ressusciter une fois",restart:"Redémarrer",howto:"Fais glisser pour relier 3 gemmes identiques, tout vider pour niveau suivant"},
+  de: {title:"Match 3 Slide",score:"Punkte",level:"Stufe",gameOver:"Spiel vorbei",revive:"Einmal wiederbeleben",restart:"Neu starten",howto:"Wische, um 3 gleiche Edelsteine zu verbinden, alles leer für nächste Stufe"},
+  pt: {title:"Match 3 Slide",score:"Pontuação",level:"Nível",gameOver:"Fim de jogo",revive:"Reviver uma vez",restart:"Reiniciar",howto:"Deslize para conectar 3 gemas iguais, limpe tudo para próxima fase"},
+  ru: {title:"Match 3 Slide",score:"Счёт",level:"Уровень",gameOver:"Игра окончена",revive:"Воскресить раз",restart:"Заново",howto:"Проведи пальцем по 3 одинаковым камням, очисти всё для след. уровня"},
+  ja: {title:"Match 3 Slide",score:"スコア",level:"レベル",gameOver:"ゲームオーバー",revive:"一度復活",restart:"再スタート",howto:"指で同じ宝石を3つなぞる、全部消すと次のレベル"},
+  id: {title:"Match 3 Slide",score:"Skor",level:"Level",gameOver:"Game Selesai",revive:"Hidup sekali lagi",restart:"Mulai Ulang",howto:"Geser jari hubungkan 3 permata sama, bersihkan semua untuk level berikutnya"},
+  vi: {title:"Match 3 Slide",score:"Điểm",level:"Cấp",gameOver:"Kết thúc",revive:"Hồi sinh một lần",restart:"Chơi lại",howto:"Trượt tay nối 3 viên giống nhau, dọn sạch hết để qua màn"},
+  tr: {title:"Match 3 Slide",score:"Skor",level:"Seviye",gameOver:"Oyun Bitti",revive:"Bir kere diril",restart:"Yeniden Başla",howto:"Parmakla aynı 3 taşı bağla, hepsini temizle sonraki seviye"},
+  it: {title:"Match 3 Slide",score:"Punteggio",level:"Livello",gameOver:"Game Over",revive:"Rianima una volta",restart:"Ricomincia",howto:"Scorri per collegare 3 gemme uguali, svuota tutto per il prossimo livello"},
+  nl: {title:"Match 3 Slide",score:"Score",level:"Level",gameOver:"Game Over",revive:"Eenmaal herleven",restart:"Opnieuw beginnen",howto:"Veeg om 3 dezelfde edelstenen te verbinden, maak leeg voor volgende level"},
+  pl: {title:"Match 3 Slide",score:"Wynik",level:"Poziom",gameOver:"Koniec gry",revive:"Ożyj raz",restart:"Restart",howto:"Przesuń palec po 3 kamieniach, wyczyść wszystko na kolejny poziom"},
+  th: {title:"Match 3 Slide",score:"คะแนน",level:"เลเวล",gameOver:"จบเกม",revive:"ฟื้นคืนชีพหนึ่งครั้ง",restart:"เริ่มใหม่",howto:"ลากนิ้วเชื่อมอัญมณีเหมือนกัน 3 อัน เคลียร์ทั้งบอร์ดไปด่านต่อไป"}
+};
+function getLang(){
+  const navLang = navigator.language||navigator.userLanguage;
+  if(navLang.startsWith("zh")) return "zh";
+  if(navLang.startsWith("ko")) return "ko";
+  if(navLang.startsWith("es")) return "es";
+  if(navLang.startsWith("fr")) return "fr";
+  if(navLang.startsWith("de")) return "de";
+  if(navLang.startsWith("pt")) return "pt";
+  if(navLang.startsWith("ru")) return "ru";
+  if(navLang.startsWith("ja")) return "ja";
+  if(navLang.startsWith("id")) return "id";
+  if(navLang.startsWith("vi")) return "vi";
+  if(navLang.startsWith("tr")) return "tr";
+  if(navLang.startsWith("it")) return "it";
+  if(navLang.startsWith("nl")) return "nl";
+  if(navLang.startsWith("pl")) return "pl";
+  if(navLang.startsWith("th")) return "th";
+  return "en";
+}
+const currentLang = getLang();
+function t(k){return langPack[currentLang]?.[k]??langPack.en[k];}
+
+// 背景音乐
+let bgm = null;
+function playBGM(){
+  if(bgm) return;
+  bgm = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3");
+  bgm.loop = true;
+  bgm.volume = 0.75;
+  bgm.play().catch(()=>{});
+}
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const ROWS = 8, COLS = 8;
+const tileW = canvas.width / COLS;
+const tileH = canvas.height / ROWS;
+const colors = ["#e74c3c","#3498db","#2ecc71","#f1c40f","#9b59b6"];
+
+let board = [];
+let selectedPath = [];
+let score = 0, level = 1;
+let gameState = "start";
+let canRevive = true;
+let animating = false;
+
+const modal = document.getElementById("gameOverModal");
+const modalTitle = document.getElementById("modalTitle");
+const finalScoreEl = document.getElementById("finalScore");
+const scoreVal = document.getElementById("scoreVal");
+const levelVal = document.getElementById("levelVal");
+const btnRevive = document.getElementById("btnRevive");
+const btnRestart = document.getElementById("btnRestart");
+
+document.getElementById("scoreTextLbl").textContent = t("score");
+document.getElementById("levelTextLbl").textContent = t("level");
+document.getElementById("finalScoreLbl").textContent = t("score");
+btnRevive.textContent = t("revive");
+btnRestart.textContent = t("restart");
+
+function randomGem(){ return Math.floor(Math.random() * colors.length); }
+function initBoard(){
+  board = [];
+  for(let r = 0; r < ROWS; r++){
+    board[r] = [];
+    for(let c = 0; c < COLS; c++){
+      board[r][c] = randomGem();
+    }
+  }
+}
+function isBoardEmpty(){
+  for(let r = 0; r < ROWS; r++){
+    for(let c = 0; c < COLS; c++){
+      if(board[r][c] !== null) return false;
+    }
+  }
+  return true;
+}
+function hasAvailableMatch(){
+  const visited = Array.from({length:ROWS}, ()=>Array(COLS).fill(false));
+  const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      if(board[r][c]===null || visited[r][c]) continue;
+      const color = board[r][c];
+      let count = 0;
+      const stack = [[r,c]];
+      visited[r][c]=true;
+      while(stack.length>0){
+        const [rr,cc] = stack.pop();
+        count++;
+        for(const [dr,dc] of dirs){
+          const nr = rr+dr, nc = cc+dc;
+          if(nr>=0 && nr<ROWS && nc>=0 && nc<COLS && !visited[nr][nc] && board[nr][nc]===color){
+            visited[nr][nc]=true;
+            stack.push([nr,nc]);
+          }
+        }
+      }
+      if(count >=3) return true;
+    }
+  }
+  return false;
+}
+function isAdjacent(p1,p2){
+  const dr = Math.abs(p1.r - p2.r);
+  const dc = Math.abs(p1.c - p2.c);
+  return dr <= 1 && dc <=1 && !(dr===0&&dc===0);
+}
+function getGridPos(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (clientX - rect.left) * scaleX;
+  const y = (clientY - rect.top) * scaleY;
+  const c = Math.floor(x / tileW);
+  const r = Math.floor(y / tileH);
+  return {r,c};
+}
+
+async function removeGems(){
+  animating = true;
+
+  for(const p of selectedPath){
+    board[p.r][p.c] = null;
+    score += selectedPath.length * level * 10;
+  }
+  selectedPath = [];
+
+  await sleep(120);
+
+  // 每一列：宝石往下落，上方空位留空，不新增
+  for(let c = 0; c < COLS; c++){
+    let write = ROWS - 1;
+    for(let r = ROWS - 1; r >= 0; r--){
+      if(board[r][c] !== null){
+        board[write][c] = board[r][c];
+        if(write !== r){
+          board[r][c] = null;
+        }
+        write--;
+      }
+    }
+  }
+
+  await sleep(180);
+
+  if(isBoardEmpty()){
+    level++;
+    initBoard();
+  }else if(!hasAvailableMatch()){
+    gameOver();
+  }
+
+  animating = false;
+}
+
+
+function sleep(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function startGame(){
+  playBGM();
+  score = 0; level = 1; canRevive = true; selectedPath = []; animating = false;
+  initBoard();
+  gameState = "play";
+  hideModal();
+}
+function gameOver(){
+  gameState = "over";
+  showModal();
+}
+function reviveGame(){
+  playBGM();
+  canRevive = false;
+  initBoard();
+  gameState = "play";
+  hideModal();
+}
+function showModal(){
+  modalTitle.textContent = t("gameOver");
+  finalScoreEl.textContent = score;
+  btnRevive.style.display = canRevive ? "block" : "none";
+  modal.style.display = "flex";
+}
+function hideModal(){ modal.style.display = "none"; }
+
+function handleTouchStart(e){
+  if(gameState === "start"){
+    startGame();
+    return;
+  }
+  if(gameState !== "play" || animating) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const pos = getGridPos(t.clientX, t.clientY);
+  if(pos.r <0 || pos.r >= ROWS || pos.c <0 || pos.c >= COLS) return;
+  if(board[pos.r][pos.c] === null) return;
+  selectedPath = [pos];
+}
+function handleTouchMove(e){
+  if(gameState !== "play" || animating || selectedPath.length ===0) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const pos = getGridPos(t.clientX, t.clientY);
+  if(pos.r <0 || pos.r >= ROWS || pos.c <0 || pos.c >= COLS) return;
+  if(board[pos.r][pos.c] === null) return;
+  const last = selectedPath[selectedPath.length -1];
+  if(!isAdjacent(last, pos)) return;
+  if(selectedPath.length >=2){
+    const prev = selectedPath[selectedPath.length -2];
+    if(prev.r === pos.r && prev.c === pos.c){
+      selectedPath.pop();
+      return;
+    }
+  }
+  if(selectedPath.some(p=>p.r === pos.r && p.c === pos.c)) return;
+  const firstVal = board[selectedPath[0].r][selectedPath[0].c];
+  if(board[pos.r][pos.c] !== firstVal) return;
+  selectedPath.push(pos);
+}
+async function handleTouchEnd(){
+  if(selectedPath.length >=3){
+    await removeGems();
+  }
+  selectedPath = [];
+}
+
+canvas.addEventListener("touchstart", handleTouchStart, {passive:false});
+canvas.addEventListener("touchmove", handleTouchMove, {passive:false});
+canvas.addEventListener("touchend", handleTouchEnd);
+canvas.addEventListener("touchcancel", handleTouchEnd);
+
+btnRevive.onclick = reviveGame;
+btnRestart.onclick = startGame;
+
+function draw(){
+  ctx.fillStyle = "#1a1a2e";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(gameState === "start"){
+    ctx.fillStyle = "#fff";
+    ctx.font = "26px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(t("title"), canvas.width/2, canvas.height/2 -50);
+    ctx.font = "15px system-ui";
+    ctx.fillText(t("howto"), canvas.width/2, canvas.height/2 -10);
+    ctx.font = "18px system-ui";
+    ctx.fillText("Tap to start", canvas.width/2, canvas.height/2 +30);
+    return;
+  }
+  if(selectedPath.length >0){
+    ctx.strokeStyle = "#ffffff99";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    for(let i=0;i<selectedPath.length;i++){
+      const p = selectedPath[i];
+      const x = p.c * tileW + tileW/2;
+      const y = p.r * tileH + tileH/2;
+      if(i ===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const g = board[r][c];
+      if(g === null) continue;
+      ctx.fillStyle = colors[g];
+      ctx.beginPath();
+      const cx = c * tileW + tileW/2;
+      const cy = r * tileH + tileH/2;
+      const sz = tileW * 0.38;
+      ctx.arc(cx, cy, sz, 0, Math.PI *2);
+      ctx.fill();
+      if(selectedPath.some(p=>p.r === r && p.c === c)){
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth =3;
+        ctx.strokeRect(c*tileW+2, r*tileH+2, tileW-4, tileH-4);
+      }
+    }
+  }
+  scoreVal.textContent = score;
+  levelVal.textContent = level;
+}
+function loop(){
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script src="../ad.js"></script>
+</body>
+</html>

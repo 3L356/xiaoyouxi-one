@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Breakout PowerUp</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+body{background:#0a0e17;color:#fff;text-align:center;padding:12px}
+#wrap{display:inline-block;position:relative}
+#game{border:3px solid #22a7f0;background:#000;margin:8px auto;max-width:92vw;}
+.info{margin-bottom:8px;font-size:17px}
+button{padding:7px 14px;background:#22a7f0;border:none;color:#fff;border-radius:6px;font-size:15px;cursor:pointer;margin:0 4px}
+
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.65);
+  z-index:99;
+  align-items:center;
+  justify-content:center;
+}
+.modal-content{
+  background:#fff;
+  color:#222;
+  padding:24px;
+  border-radius:16px;
+  width:80%;
+  max-width:320px;
+  position:relative;
+  pointer-events:auto;
+}
+.modal-content h3{margin:0 0 12px}
+.modal-content p{margin-bottom:20px;color:#444}
+.modal-btn-group{display:flex;gap:10px;justify-content:center}
+.modal-btn{padding:10px 16px;border:none;border-radius:8px;font-size:15px;color:#fff}
+.btn-revive{background:#28a745}
+.btn-restart{background:#22a7f0}
+
+.modal-close{
+  position:absolute;
+  top:8px;
+  right:8px;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  background:#eee;
+  color:#333;
+  font-size:22px;
+  line-height:44px;
+  text-align:center;
+  cursor:pointer;
+  display:none;
+  z-index:15;
+  pointer-events:auto;
+}
+
+.start-button-center{
+  display:flex;
+  justify-content:center;
+  margin:10px 0;
+}
+</style>
+</head>
+<body>
+<div class="info">
+  <span data-i18n="score">Score</span>: <span id="score">0</span>｜
+  <span data-i18n="best">Best</span>: <span id="maxScore">0</span>｜
+  <span data-i18n="level">Level</span>: <span id="level">1</span>
+</div>
+
+<div class="start-button-center">
+  <button id="start" data-i18n="start">Start</button>
+</div>
+
+<br>
+<div id="wrap">
+  <canvas id="game" width="420" height="420"></canvas>
+</div>
+
+<div class="modal" id="gameOverModal">
+  <div class="modal-content">
+    <div class="modal-close" id="modalClose">×</div>
+    <h3 data-i18n="game_over">Game Over</h3>
+    <p><span data-i18n="score">Score</span>: <span id="finalScore">0</span></p >
+    <div class="modal-btn-group" id="btnGroupWrap">
+      <button class="modal-btn btn-revive" id="btnRevive" data-i18n="revive">Revive Once</button>
+      <button class="modal-btn btn-restart" id="btnRestart" data-i18n="restart">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const langPack = {
+  zh: {
+    score: "分数", best: "最高分", level: "关卡",
+    start: "开始", game_over: "游戏结束", revive: "复活一次", restart: "重新开始"
+  },
+  en: {
+    score: "Score", best: "Best", level: "Level",
+    start: "Start", game_over: "Game Over", revive: "Revive Once", restart: "Restart"
+  },
+  ko: {
+    score: "점수", best: "최고점", level: "레벨",
+    start: "시작", game_over: "게임 오버", revive: "한 번 부활", restart: "다시 시작"
+  },
+  es: {
+    score: "Puntuación", best: "Mejor", level: "Nivel",
+    start: "Iniciar", game_over: "Fin del juego", revive: "Revivir una vez", restart: "Reiniciar"
+  },
+  fr: {
+    score: "Score", best: "Meilleur", level: "Niveau",
+    start: "Démarrer", game_over: "Fin de partie", revive: "Ressusciter une fois", restart: "Redémarrer"
+  },
+  de: {
+    score: "Punktzahl", best: "Rekord", level: "Stufe",
+    start: "Start", game_over: "Spiel vorbei", revive: "Einmal wiederbeleben", restart: "Neu starten"
+  },
+  pt: {
+    score: "Pontuação", best: "Melhor", level: "Nível",
+    start: "Iniciar", game_over: "Fim de jogo", revive: "Reviver uma vez", restart: "Reiniciar"
+  },
+  ru: {
+    score: "Счёт", best: "Рекорд", level: "Уровень",
+    start: "Старт", game_over: "Игра окончена", revive: "Воскреснуть один раз", restart: "Начать заново"
+  },
+  ja: {
+    score: "スコア", best: "ベスト", level: "レベル",
+    start: "開始", game_over: "ゲームオーバー", revive: "一度復活", restart: "再スタート"
+  },
+  id: {
+    score: "Skor", best: "Terbaik", level: "Tingkat",
+    start: "Mulai", game_over: "Game Selesai", revive: "Hidup sekali lagi", restart: "Mulai ulang"
+  },
+  vi: {
+    score: "Điểm", best: "Cao nhất", level: "Cấp độ",
+    start: "Bắt đầu", game_over: "Kết thúc", revive: "Sống lại một lần", restart: "Chơi lại"
+  },
+  tr: {
+    score: "Skor", best: "En iyi", level: "Seviye",
+    start: "Başla", game_over: "Oyun bitti", revive: "Bir kez diril", restart: "Yeniden başla"
+  },
+  it: {
+    score: "Punteggio", best: "Migliore", level: "Livello",
+    start: "Inizia", game_over: "Gioco finito", revive: "Rivivi una volta", restart: "Ricomincia"
+  },
+  nl: {
+    score: "Score", best: "Beste", level: "Niveau",
+    start: "Start", game_over: "Spel afgelopen", revive: "Eén keer herleven", restart: "Opnieuw beginnen"
+  },
+  pl: {
+    score: "Wynik", best: "Najlepszy", level: "Poziom",
+    start: "Start", game_over: "Koniec gry", revive: "Ożyj raz", restart: "Zacznij ponownie"
+  },
+  th: {
+    score: "คะแนน", best: "ดีที่สุด", level: "ระดับ",
+    start: "เริ่ม", game_over: "จบเกม", revive: "ฟื้นคืนชีพหนึ่งครั้ง", restart: "เล่นใหม่"
+  }
+};
+
+function getLang() {
+  const navLang = navigator.language || navigator.userLanguage;
+  if (navLang.startsWith("zh")) return "zh";
+  if (navLang.startsWith("ko")) return "ko";
+  if (navLang.startsWith("es")) return "es";
+  if (navLang.startsWith("fr")) return "fr";
+  if (navLang.startsWith("de")) return "de";
+  if (navLang.startsWith("pt")) return "pt";
+  if (navLang.startsWith("ru")) return "ru";
+  if (navLang.startsWith("ja")) return "ja";
+  if (navLang.startsWith("id")) return "id";
+  if (navLang.startsWith("vi")) return "vi";
+  if (navLang.startsWith("tr")) return "tr";
+  if (navLang.startsWith("it")) return "it";
+  if (navLang.startsWith("nl")) return "nl";
+  if (navLang.startsWith("pl")) return "pl";
+  if (navLang.startsWith("th")) return "th";
+  return "en";
+}
+const currentLang = getLang();
+function t(key) {
+  return langPack[currentLang]?.[key] ?? langPack.en[key];
+}
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    el.textContent = t(k);
+  })
+}
+
+// ========== 音频 ==========
+let audioCtx = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function playTone(freq, duration, type = 'square') {
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = 0.15;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+function playHitBrick() { playTone(440, 0.07, 'sine'); }
+function playHitWall() { playTone(220, 0.06, 'triangle'); }
+function playDie() { playTone(160, 0.25, 'sawtooth'); }
+function playRevive() { playTone(660, 0.12, 'sine'); }
+function playNextLevel() { playTone(880, 0.15, 'sine'); }
+function playPowerUp(){playTone(720,0.1,'sine');}
+
+const canvas = document.getElementById('game');
+const wrap = document.getElementById('wrap');
+const ctx = canvas.getContext('2d');
+const scoreDom = document.getElementById('score');
+const maxDom = document.getElementById('maxScore');
+const levelDom = document.getElementById('level');
+const modal = document.getElementById('gameOverModal');
+const finalScoreText = document.getElementById('finalScore');
+const btnRevive = document.getElementById('btnRevive');
+const btnRestart = document.getElementById('btnRestart');
+const btnStart = document.getElementById('start');
+const modalClose = document.getElementById('modalClose');
+const btnGroupWrap = document.getElementById('btnGroupWrap');
+
+let maxScore = Number(localStorage.getItem('breakoutPowerMax')) || 0;
+maxDom.innerText = maxScore;
+
+// ========== 参数 ==========
+const BASE_PADDLE_W = 82;
+const PADDLE_H = 12;
+const BALL_R = 5;
+const POWER_SIZE = 14;
+const BASE_SPEED = 3.2;
+const MIN_SPEED = 2.9;
+const MAX_SPEED = 7.2;
+
+let paddle = { x: canvas.width / 2 - BASE_PADDLE_W / 2, y: canvas.height - 20, w: BASE_PADDLE_W };
+let balls = [];
+let bricks = [];
+let powerUps = [];
+let score = 0;
+let level = 1;
+let gameTimer = null;
+let running = false;
+let canRevive = true;
+let savedState = null;
+let keyDir = 0;
+const PADDLE_SPEED = 7;
+
+function clampSpeed(b) {
+  let sp = Math.hypot(b.dx, b.dy);
+  if (sp < MIN_SPEED) {
+    const k = MIN_SPEED / sp;
+    b.dx *= k;
+    b.dy *= k;
+  }
+  if (sp > MAX_SPEED) {
+    const k = MAX_SPEED / sp;
+    b.dx *= k;
+    b.dy *= k;
+  }
+}
+
+function clampPaddle() {
+  if (paddle.x < 0) paddle.x = 0;
+  if (paddle.x + paddle.w > canvas.width) paddle.x = canvas.width - paddle.w;
+}
+
+function resetBallToPaddle(){
+  balls = [];
+  balls.push({
+    x:paddle.x + paddle.w/2,
+    y:paddle.y - BALL_R - 2,
+    dx:(Math.random()>0.5?1:-1)*BASE_SPEED,
+    dy:-BASE_SPEED
+  })
+}
+
+// 关卡递增：第 1 关大、少；越往后越小、越多
+function buildBricks() {
+  bricks = [];
+
+  // 关卡越高：行数、列数增加；方块尺寸减小
+  const rows = Math.min(4 + Math.floor((level - 1) / 2), 8);
+  const cols = Math.min(7 + Math.floor((level - 1) / 1), 13);
+
+  const maxBrickW = 52;
+  const minBrickW = 26;
+  const maxBrickH = 20;
+  const minBrickH = 13;
+
+  const bw = Math.max(minBrickW, maxBrickW - (level - 1) * 3);
+  const bh = Math.max(minBrickH, maxBrickH - (level - 1) * 1.2);
+  const gap = 3;
+
+  const totalW = cols * bw + (cols - 1) * gap;
+  const offX = (canvas.width - totalW) / 2;
+  const offY = 24;
+
+  const colors = ['#ff5252', '#ffd740', '#00e676', '#22a7f0', '#e040fb', '#ff8800', '#40c4ff', '#69f0ae'];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      bricks.push({
+        x: offX + c * (bw + gap),
+        y: offY + r * (bh + gap),
+        w: bw,
+        h: bh,
+        color: colors[(r + c) % colors.length]
+      })
+    }
+  }
+}
+
+// 道具：绿色加长，黄色分裂，蓝色加速，紫色轻微减速；无缩短！
+function spawnPowerUp(x,y){
+  // 分裂道具权重更高
+  const types = ["multiball", "multiball", "multiball", "wide", "fast", "slow"];
+  const colors = {
+    wide: "#39ff14",
+    multiball: "#ffdd00",
+    fast: "#44aaff",
+    slow: "#bb44ff"
+  };
+  const t = types[Math.floor(Math.random() * types.length)];
+  powerUps.push({ x, y, type: t, color: colors[t], vy: 2.0 });
+}
+
+function applyPowerUp(type){
+  playPowerUp();
+  switch(type){
+    case "wide":
+      // 只加长，不会变短
+      paddle.w = Math.min(120, paddle.w + 26);
+      break;
+
+    case "multiball": {
+      // 随机：新增 2 颗 或 新增 5 颗
+      const addCount = Math.random() < 0.5 ? 2 : 5;
+      const original = [...balls];
+
+      for (let i = 0; i < addCount; i++) {
+        const src = original[i % original.length];
+        const angle = (Math.random() * 0.9) + 0.35;
+        const dir = Math.random() > 0.5 ? 1 : -1;
+
+        balls.push({
+          x: src.x,
+          y: src.y,
+          dx: dir * BASE_SPEED * angle,
+          dy: -Math.abs(BASE_SPEED * angle)
+        });
+      }
+      break;
+    }
+
+    case "fast":
+      balls.forEach(b => {
+        b.dx *= 1.18;
+        b.dy *= 1.18;
+        clampSpeed(b);
+      });
+      break;
+
+    case "slow":
+      balls.forEach(b => {
+        b.dx *= 0.9;
+        b.dy *= 0.9;
+        clampSpeed(b);
+      });
+      break;
+  }
+}
+
+function resetPreview() {
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = null;
+  score = 0;
+  level = 1;
+  scoreDom.innerText = 0;
+  levelDom.innerText = 1;
+  paddle.w = BASE_PADDLE_W;
+  paddle.x = canvas.width / 2 - paddle.w / 2;
+  paddle.y = canvas.height - 20;
+  powerUps = [];
+  resetBallToPaddle();
+  buildBricks();
+  running = false;
+  canRevive = true;
+  savedState = null;
+  keyDir = 0;
+  draw();
+}
+
+function draw() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  bricks.forEach(b => {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  });
+
+  ctx.fillStyle = '#22a7f0';
+  ctx.fillRect(paddle.x, paddle.y, paddle.w, PADDLE_H);
+
+  balls.forEach(ball=>{
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  })
+
+  powerUps.forEach(p=>{
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - POWER_SIZE / 2, p.y - POWER_SIZE / 2, POWER_SIZE, POWER_SIZE);
+  })
+}
+
+function gameLoop() {
+  paddle.x += keyDir * PADDLE_SPEED;
+  clampPaddle();
+
+  // 更新道具
+  for(let i = powerUps.length - 1; i >= 0; i--){
+    const pu = powerUps[i];
+    pu.y += pu.vy;
+
+    if(pu.y > canvas.height){
+      powerUps.splice(i, 1);
+      continue;
+    }
+
+    if(
+      pu.y + POWER_SIZE / 2 >= paddle.y &&
+      pu.x >= paddle.x &&
+      pu.x <= paddle.x + paddle.w
+    ){
+      applyPowerUp(pu.type);
+      powerUps.splice(i, 1);
+    }
+  }
+
+  for(let bi = balls.length - 1; bi >= 0; bi--){
+    const ball = balls[bi];
+    ball.x += ball.dx;
+    ball.y += ball.dy;
+    clampSpeed(ball);
+
+    if (ball.x - BALL_R <= 0) {
+      ball.x = BALL_R;
+      ball.dx = Math.abs(ball.dx);
+      playHitWall();
+    } else if (ball.x + BALL_R >= canvas.width) {
+      ball.x = canvas.width - BALL_R;
+      ball.dx = -Math.abs(ball.dx);
+      playHitWall();
+    }
+
+    if (ball.y - BALL_R <= 0) {
+      ball.y = BALL_R;
+      ball.dy = Math.abs(ball.dy);
+      playHitWall();
+    }
+
+    if (ball.y + BALL_R >= canvas.height) {
+      balls.splice(bi, 1);
+    }
+
+    // 挡板反弹
+    if (
+      ball.dy > 0 &&
+      ball.y + BALL_R >= paddle.y &&
+      ball.y + BALL_R <= paddle.y + PADDLE_H &&
+      ball.x >= paddle.x - BALL_R &&
+      ball.x <= paddle.x + paddle.w + BALL_R
+    ) {
+      ball.y = paddle.y - BALL_R;
+      ball.dy = -Math.abs(ball.dy);
+
+      const hitPos = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+      ball.dx = hitPos * 4.2;
+      clampSpeed(ball);
+      playHitWall();
+    }
+
+    // 砖块碰撞
+    for (let i = bricks.length - 1; i >= 0; i--) {
+      const b = bricks[i];
+
+      if (
+        ball.x + BALL_R > b.x &&
+        ball.x - BALL_R < b.x + b.w &&
+        ball.y + BALL_R > b.y &&
+        ball.y - BALL_R < b.y + b.h
+      ) {
+        bricks.splice(i, 1);
+        ball.dy *= -1;
+        score += 10;
+        scoreDom.innerText = score;
+        playHitBrick();
+                // 分裂道具更容易出现
+        if(Math.random() < 0.32){
+          spawnPowerUp(b.x + b.w / 2, b.y + b.h / 2);
+        }
+        break;
+      }
+    }
+  }
+
+  if(balls.length <= 0){
+    gameOver();
+    return;
+  }
+
+  // 通关
+  if (bricks.length === 0) {
+    level++;
+    levelDom.innerText = level;
+    powerUps = [];
+    buildBricks();
+    resetBallToPaddle();
+    playNextLevel();
+  }
+
+  draw();
+}
+
+function gameOver() {
+  running = false;
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = null;
+  playDie();
+
+  savedState = {
+    paddle: { ...paddle },
+    bricks: JSON.parse(JSON.stringify(bricks)),
+    powerUps: JSON.parse(JSON.stringify(powerUps)),
+    score,
+    level
+  };
+
+  finalScoreText.innerText = score;
+
+  if (score > maxScore) {
+    maxScore = score;
+    localStorage.setItem('breakoutPowerMax', maxScore);
+    maxDom.innerText = maxScore;
+  }
+
+  if (canRevive) {
+    btnGroupWrap.style.display = "flex";
+    modalClose.style.display = "none";
+  } else {
+    btnGroupWrap.style.display = "none";
+    modalClose.style.display = "block";
+  }
+
+  modal.style.display = 'flex';
+}
+
+function safeStartGame() {
+  ensureAudio();
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = null;
+
+  score = 0;
+  level = 1;
+  scoreDom.innerText = 0;
+  levelDom.innerText = 1;
+
+  paddle.w = BASE_PADDLE_W;
+  paddle.x = canvas.width / 2 - paddle.w / 2;
+  paddle.y = canvas.height - 20;
+
+  powerUps = [];
+  resetBallToPaddle();
+  buildBricks();
+
+  running = true;
+  canRevive = true;
+  savedState = null;
+  keyDir = 0;
+
+  draw();
+  gameTimer = setInterval(gameLoop, 1000 / 60);
+}
+
+function closeModal() {
+  modal.style.display = "none";
+  resetPreview();
+}
+
+btnRevive.addEventListener("click", () => {
+  modal.style.display = 'none';
+
+  paddle = { ...savedState.paddle };
+  bricks = JSON.parse(JSON.stringify(savedState.bricks));
+  powerUps = JSON.parse(JSON.stringify(savedState.powerUps));
+  score = savedState.score;
+  level = savedState.level;
+
+  scoreDom.innerText = score;
+  levelDom.innerText = level;
+  canRevive = false;
+
+  resetBallToPaddle();
+  playRevive();
+  draw();
+
+  setTimeout(() => {
+    running = true;
+    gameTimer = setInterval(gameLoop, 1000 / 60);
+  }, 700);
+});
+
+btnRestart.addEventListener("click", () => {
+  modal.style.display = 'none';
+  safeStartGame();
+});
+
+modalClose.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') {
+    keyDir = -1;
+    e.preventDefault();
+  } else if (e.key === 'ArrowRight') {
+    keyDir = 1;
+    e.preventDefault();
+  }
+});
+
+document.addEventListener('keyup', e => {
+  if ((e.key === 'ArrowLeft' && keyDir === -1) || (e.key === 'ArrowRight' && keyDir === 1)) {
+    keyDir = 0;
+  }
+});
+
+btnStart.addEventListener("click", safeStartGame);
+btnStart.addEventListener("touchend", (e) => {
+  e.preventDefault();
+  safeStartGame();
+});
+
+let wrapTouching = false;
+function movePaddleToTouch(touch) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = canvas.width / rect.width;
+  const x = (touch.clientX - rect.left) * scale;
+  paddle.x = x - paddle.w / 2;
+  clampPaddle();
+}
+
+wrap.addEventListener('touchstart', e => {
+  wrapTouching = true;
+  if (!running) return;
+  movePaddleToTouch(e.touches[0]);
+}, { passive: true });
+
+wrap.addEventListener('touchmove', e => {
+  if (!running || !wrapTouching) return;
+  e.preventDefault();
+  movePaddleToTouch(e.touches[0]);
+}, { passive: false });
+
+wrap.addEventListener('touchend', () => {
+  wrapTouching = false;
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyI18n();
+  resetPreview();
+});
+</script>
+<script src="../ad.js"></script>
+</body>
+</html>

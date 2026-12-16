@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shoot Plane Game</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#111;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  overflow:hidden;
+}
+#canvas{
+  border:2px solid #444;
+  max-width:100%;
+  touch-action:none;
+}
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.7);
+  z-index:99;
+  align-items:center;
+  justify-content:center;
+}
+.modal-content{
+  background:#fff;
+  color:#222;
+  padding:24px;
+  border-radius:16px;
+  width:80%;
+  max-width:320px;
+  text-align:center;
+}
+.modal-content h3{margin:0 0 12px}
+.modal-content p{margin-bottom:20px;color:#444}
+.modal-btn-group{display:flex;gap:10px;justify-content:center}
+.modal-btn{
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  font-size:15px;
+  color:#fff;
+  cursor:pointer;
+}
+.btn-revive{background:#28a745}
+.btn-restart{background:#22a7f0}
+</style>
+</head>
+<body>
+<canvas id="canvas" width="480" height="600"></canvas>
+
+<div class="modal" id="gameOverModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Game Over</h3>
+    <p><span id="scoreText">Score</span>: <span id="finalScore">0</span></p>
+    <div class="modal-btn-group">
+      <button class="modal-btn btn-revive" id="btnRevive">Revive Once</button>
+      <button class="modal-btn btn-restart" id="btnRestart">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const langPack = {
+  zh: {
+    title: "打飞机",
+    swipeTip: "滑动移动飞机｜按住屏幕持续射击，子弹只打红气球",
+    startTip: "点击屏幕开始",
+    score: "分数",
+    level: "关卡",
+    best: "最高分",
+    gameOver: "游戏结束",
+    revive: "复活一次",
+    restart: "重新开始"
+  },
+  en: {
+    title: "Shoot Plane",
+    swipeTip: "Swipe to move | Hold screen to shoot, bullets only hit red balloons",
+    startTip: "Tap screen to start",
+    score: "Score",
+    level: "Level",
+    best: "Best",
+    gameOver: "Game Over",
+    revive: "Revive Once",
+    restart: "Restart"
+  },
+  ko: {
+    title: "비행기 슈팅",
+    swipeTip: "스와이프로 이동｜화면 누르면 연속 사격, 총알은 빨간 풍선만 맞춤",
+    startTip: "화면을 눌러 시작",
+    score: "점수",
+    level: "레벨",
+    best: "최고점",
+    gameOver: "게임 오버",
+    revive: "한 번 부활",
+    restart: "다시 시작"
+  },
+  es: {
+    title: "Avión de disparos",
+    swipeTip: "Desliza para mover | Mantén presionado para disparar, solo globos rojos reciben daño",
+    startTip: "Toca la pantalla para empezar",
+    score: "Puntuación",
+    level: "Nivel",
+    best: "Mejor",
+    gameOver: "Fin del juego",
+    revive: "Revivir una vez",
+    restart: "Reiniciar"
+  },
+  fr: {
+    title: "Jeu d'avion",
+    swipeTip: "Glissez pour bouger | Maintenez pour tirer, seuls les ballons rouges sont détruits",
+    startTip: "Tapez l'écran pour commencer",
+    score: "Score",
+    level: "Niveau",
+    best: "Meilleur",
+    gameOver: "Game Over",
+    revive: "Ressusciter une fois",
+    restart: "Redémarrer"
+  },
+  de: {
+    title: "Flugzeug Spiel",
+    swipeTip: "Wischen zum Bewegen | Gedrückt halten zum Schießen, Kugeln treffen nur rote Ballons",
+    startTip: "Bildschirm antippen zum Starten",
+    score: "Punkte",
+    level: "Stufe",
+    best: "Rekord",
+    gameOver: "Spiel vorbei",
+    revive: "Einmal wiederbeleben",
+    restart: "Neu starten"
+  },
+  pt: {
+    title: "Avião de Tiro",
+    swipeTip: "Deslize para mover | Segure para atirar, balas só acertam balões vermelhos",
+    startTip: "Toque a tela para começar",
+    score: "Pontuação",
+    level: "Nível",
+    best: "Melhor",
+    gameOver: "Fim de jogo",
+    revive: "Reviver uma vez",
+    restart: "Reiniciar"
+  },
+  ru: {
+    title: "Самолёт стрельба",
+    swipeTip: "Свайп для движения | Удерживайте для стрельбы, пули бьют только красные шары",
+    startTip: "Нажмите экран для старта",
+    score: "Счёт",
+    level: "Уровень",
+    best: "Рекорд",
+    gameOver: "Игра окончена",
+    revive: "Воскресить раз",
+    restart: "Заново"
+  },
+  ja: {
+    title: "シューティング",
+    swipeTip: "スワイプで移動｜長押しで連射、弾は赤い風船だけに当たる",
+    startTip: "画面をタップして開始",
+    score: "スコア",
+    level: "レベル",
+    best: "ベスト",
+    gameOver: "ゲームオーバー",
+    revive: "一度復活",
+    restart: "再スタート"
+  },
+  id: {
+    title: "Tembak Pesawat",
+    swipeTip: "Geser untuk bergerak | Tahan layar untuk tembak, peluru hanya kena balon merah",
+    startTip: "Ketuk layar untuk mulai",
+    score: "Skor",
+    level: "Level",
+    best: "Terbaik",
+    gameOver: "Game Selesai",
+    revive: "Hidup sekali lagi",
+    restart: "Mulai Ulang"
+  },
+  vi: {
+    title: "Bắn Máy Bay",
+    swipeTip: "Trượt để di chuyển | Giữ màn hình để bắn, đạn chỉ phá bóng bay đỏ",
+    startTip: "Chạm màn hình để bắt đầu",
+    score: "Điểm",
+    level: "Cấp",
+    best: "Cao nhất",
+    gameOver: "Kết thúc",
+    revive: "Hồi sinh một lần",
+    restart: "Chơi lại"
+  },
+  tr: {
+    title: "Uçak Oyunu",
+    swipeTip: "Kaydırarak hareket | Basılı tutarak ateş et, mermiler sadece kırmızı balonları vurur",
+    startTip: "Ekrana dokunarak başla",
+    score: "Skor",
+    level: "Seviye",
+    best: "En iyi",
+    gameOver: "Oyun Bitti",
+    revive: "Bir kere diril",
+    restart: "Yeniden Başla"
+  },
+  it: {
+    title: "Gioco Aereo",
+    swipeTip: "Scorri per muoverti | Tieni premuto per sparare, i proiettili colpiscono solo palloncini rossi",
+    startTip: "Tocca lo schermo per iniziare",
+    score: "Punteggio",
+    level: "Livello",
+    best: "Migliore",
+    gameOver: "Game Over",
+    revive: "Rianima una volta",
+    restart: "Ricomincia"
+  },
+  nl: {
+    title: "Vliegtuig Spel",
+    swipeTip: "Veeg om te bewegen | Houd vast om te schieten, kogels raken alleen rode ballonnen",
+    startTip: "Tik scherm om te starten",
+    score: "Score",
+    level: "Level",
+    best: "Beste",
+    gameOver: "Game Over",
+    revive: "Eenmaal herleven",
+    restart: "Opnieuw beginnen"
+  },
+  pl: {
+    title: "Gra Samolot",
+    swipeTip: "Przesuń aby poruszać | Przytrzymaj aby strzelać, pociski trafiają tylko czerwone balony",
+    startTip: "Dotknij ekranu aby zacząć",
+    score: "Wynik",
+    level: "Poziom",
+    best: "Najlepszy",
+    gameOver: "Koniec gry",
+    revive: "Ożyj raz",
+    restart: "Restart"
+  },
+  th: {
+    title: "ยิงเครื่องบิน",
+    swipeTip: "สไลด์เพื่อเคลื่อนที่ | กดค้างเพื่อยิง, กระสุนทำลายลูกโป่งแดงเท่านั้น",
+    startTip: "แตะหน้าจอเพื่อเริ่ม",
+    score: "คะแนน",
+    level: "เลเวล",
+    best: "สูงสุด",
+    gameOver: "จบเกม",
+    revive: "ฟื้นคืนชีพหนึ่งครั้ง",
+    restart: "เริ่มใหม่"
+  }
+};
+
+function getLang() {
+  const navLang = navigator.language || navigator.userLanguage;
+  if (navLang.startsWith("zh")) return "zh";
+  if (navLang.startsWith("ko")) return "ko";
+  if (navLang.startsWith("es")) return "es";
+  if (navLang.startsWith("fr")) return "fr";
+  if (navLang.startsWith("de")) return "de";
+  if (navLang.startsWith("pt")) return "pt";
+  if (navLang.startsWith("ru")) return "ru";
+  if (navLang.startsWith("ja")) return "ja";
+  if (navLang.startsWith("id")) return "id";
+  if (navLang.startsWith("vi")) return "vi";
+  if (navLang.startsWith("tr")) return "tr";
+  if (navLang.startsWith("it")) return "it";
+  if (navLang.startsWith("nl")) return "nl";
+  if (navLang.startsWith("pl")) return "pl";
+  if (navLang.startsWith("th")) return "th";
+  return "en";
+}
+const currentLang = getLang();
+function t(key) {
+  return langPack[currentLang]?.[key] ?? langPack.en[key];
+}
+
+const modal = document.getElementById("gameOverModal");
+const modalTitle = document.getElementById("modalTitle");
+const scoreTextEl = document.getElementById("scoreText");
+const finalScoreEl = document.getElementById("finalScore");
+const btnRevive = document.getElementById("btnRevive");
+const btnRestart = document.getElementById("btnRestart");
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let audioCtx = null;
+let bgmInterval = null;
+let shootTimer = 0;
+const SHOOT_INTERVAL = 140;
+let touchHoldShoot = false;
+
+let stars = [];
+for (let i = 0; i < 80; i++) {
+  stars.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.4 + 0.3,
+    speed: Math.random() * 0.6 + 0.2
+  });
+}
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function startBGM() {
+  initAudio();
+  if (bgmInterval) return;
+  const bgmGain = audioCtx.createGain();
+  bgmGain.gain.value = 0.6;
+  bgmGain.connect(audioCtx.destination);
+  const noteList = [220, 261.63, 329.63, 293.66, 220, 246.94, 293.66, 329.63];
+  let idx = 0;
+  bgmInterval = setInterval(() => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = noteList[idx];
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.08);
+    g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.48);
+    osc.connect(g);
+    g.connect(bgmGain);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.5);
+    idx = (idx + 1) % noteList.length;
+  }, 520);
+}
+
+function playSound(freq, duration, vol = 0.07) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = "sine";
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playShoot() { playSound(880, 0.05); }
+function playHit() { playSound(330, 0.15); }
+function playReviveSound() { playSound(580, 0.12); }
+function playGameOverTune() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  playSound(330, 0.18, 0.08);
+  setTimeout(() => playSound(280, 0.18, 0.08), 180);
+  setTimeout(() => playSound(220, 0.32, 0.08), 360);
+}
+
+let gameState = "start";
+let canRevive = true;
+let invincible = false;
+
+const player = {
+  w: 44,
+  h: 44,
+  x: canvas.width / 2 - 22,
+  y: canvas.height - 80,
+  speed: 8
+};
+let bullets = [];
+let enemies = [];
+let score = 0;
+let level = 1;
+let enemySpeed = 2;
+let highScore = Number(localStorage.getItem("shootPlaneHighScore")) || 0;
+
+const keys = {
+  ArrowLeft: false,
+  ArrowRight: false,
+  ArrowUp: false,
+  ArrowDown: false,
+  space: false
+};
+
+function userTriggerAudio() {
+  initAudio();
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  startBGM();
+}
+
+document.addEventListener("keydown", function (e) {
+  userTriggerAudio();
+  if (e.key === "ArrowLeft") { keys.ArrowLeft = true; e.preventDefault(); }
+  if (e.key === "ArrowRight") { keys.ArrowRight = true; e.preventDefault(); }
+  if (e.key === "ArrowUp") { keys.ArrowUp = true; e.preventDefault(); }
+  if (e.key === "ArrowDown") { keys.ArrowDown = true; e.preventDefault(); }
+  if (e.key === " ") { keys.space = true; e.preventDefault(); }
+});
+document.addEventListener("keyup", function (e) {
+  if (e.key === "ArrowLeft") keys.ArrowLeft = false;
+  if (e.key === "ArrowRight") keys.ArrowRight = false;
+  if (e.key === "ArrowUp") keys.ArrowUp = false;
+  if (e.key === "ArrowDown") keys.ArrowDown = false;
+  if (e.key === " ") keys.space = false;
+});
+
+canvas.addEventListener("touchstart", function (e) {
+  userTriggerAudio();
+  if (gameState === "start") {
+    startGame();
+  }
+  touchHoldShoot = true;
+});
+canvas.addEventListener("touchmove", function (e) {
+  if (gameState !== "play") return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const touch = e.touches[0];
+  const px = (touch.clientX - rect.left) * scaleX;
+  const py = (touch.clientY - rect.top) * scaleY;
+  player.x = px - player.w / 2;
+  player.y = py - player.h / 2;
+  boundPlayer();
+});
+canvas.addEventListener("touchend", function () {
+  touchHoldShoot = false;
+});
+canvas.addEventListener("touchcancel", function () {
+  touchHoldShoot = false;
+});
+
+function boundPlayer() {
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+  if (player.y < 0) player.y = 0;
+  if (player.y + player.h > canvas.height) player.y = canvas.height - player.h;
+}
+
+function showModal() {
+  modalTitle.textContent = t("gameOver");
+  scoreTextEl.textContent = t("score");
+  finalScoreEl.textContent = score;
+  btnRevive.textContent = t("revive");
+  btnRestart.textContent = t("restart");
+  btnRevive.style.display = canRevive ? "block" : "none";
+  modal.style.display = "flex";
+}
+function hideModal() {
+  modal.style.display = "none";
+}
+
+function startGame() {
+  score = 0;
+  level = 1;
+  enemySpeed = 2;
+  bullets = [];
+  enemies = [];
+  player.x = canvas.width / 2 - 22;
+  player.y = canvas.height - 80;
+  canRevive = true;
+  invincible = false;
+  shootTimer = 0;
+  gameState = "play";
+  hideModal();
+}
+
+function gameOverFunc() {
+  gameState = "over";
+  playGameOverTune();
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("shootPlaneHighScore", highScore);
+  }
+  showModal();
+}
+
+btnRevive.addEventListener("click", function () {
+  userTriggerAudio();
+  hideModal();
+  canRevive = false;
+  invincible = true;
+  playReviveSound();
+  gameState = "play";
+  setTimeout(() => {
+    invincible = false;
+  }, 700);
+});
+btnRestart.addEventListener("click", function () {
+  userTriggerAudio();
+  startGame();
+});
+
+function spawnEnemy() {
+  const size = 28 + Math.random() * 32;
+  const isBalloon = Math.random() < 0.5;
+  const safeGap = 55;
+  let xPos;
+  if (Math.random() < 0.5) {
+    xPos = Math.random() * (canvas.width / 2 - safeGap - size);
+  } else {
+    xPos = canvas.width / 2 + safeGap + Math.random() * (canvas.width / 2 - safeGap - size);
+  }
+  enemies.push({
+    w: size,
+    h: size,
+    x: xPos,
+    y: -size,
+    isBalloon: isBalloon
+  });
+}
+
+function shoot() {
+  bullets.push({
+    x: player.x + player.w / 2 - 3,
+    y: player.y - 16,
+    w: 6,
+    h: 16,
+    speed: 10
+  });
+  playShoot();
+}
+
+function checkCollision(a, b) {
+  return a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y;
+}
+
+function update(deltaTime) {
+  stars.forEach(s => {
+    s.y += s.speed;
+    if (s.y > canvas.height) {
+      s.y = 0;
+      s.x = Math.random() * canvas.width;
+    }
+  });
+
+  if (gameState === "play") {
+    if (keys.ArrowLeft) player.x -= player.speed;
+    if (keys.ArrowRight) player.x += player.speed;
+    if (keys.ArrowUp) player.y -= player.speed;
+    if (keys.ArrowDown) player.y += player.speed;
+    boundPlayer();
+
+    if (keys.space || touchHoldShoot) {
+      shootTimer += deltaTime;
+      if (shootTimer >= SHOOT_INTERVAL) {
+        shoot();
+        shootTimer = 0;
+      }
+    } else {
+      shootTimer = 0;
+    }
+  }
+
+  if (gameState !== "play") return;
+
+  const spawnRate = Math.min(0.035, 0.015 + level * 0.0025);
+  if (Math.random() < spawnRate) {
+    spawnEnemy();
+  }
+
+  for (let bi = bullets.length - 1; bi >= 0; bi--) {
+    const b = bullets[bi];
+    b.y -= b.speed;
+    if (b.y < -20) bullets.splice(bi, 1);
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.y += enemySpeed;
+
+    if (!invincible && !e.isBalloon && checkCollision(player, e)) {
+      gameOverFunc();
+      return;
+    }
+
+    for (let bi = bullets.length - 1; bi >= 0; bi--) {
+      const bu = bullets[bi];
+      if (checkCollision(bu, e)) {
+        if (e.isBalloon) {
+          enemies.splice(i, 1);
+          score += 10;
+          playHit();
+          if (score % 60 === 0) {
+            level++;
+            enemySpeed += 0.35;
+          }
+        }
+        bullets.splice(bi, 1);
+        break;
+      }
+    }
+
+    if (e.y > canvas.height + e.h) {
+      enemies.splice(i, 1);
+    }
+  }
+}
+
+function draw() {
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bgGrad.addColorStop(0, "#000512");
+  bgGrad.addColorStop(1, "#030c22");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  stars.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  });
+
+  if (gameState === "start") {
+    ctx.fillStyle = "#fff";
+    ctx.font = "32px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(t("title"), canvas.width / 2, 160);
+    ctx.font = "20px system-ui, sans-serif";
+    ctx.fillText(t("swipeTip"), canvas.width / 2, 220);
+    ctx.fillText(t("startTip"), canvas.width / 2, 260);
+    ctx.fillText(t("best") + ": " + highScore, canvas.width / 2, 320);
+    ctx.textAlign = "left";
+    return;
+  }
+
+  ctx.fillStyle = "#ffdd44";
+  bullets.forEach(b => {
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  });
+
+  enemies.forEach(e => {
+    const cx = e.x + e.w / 2;
+    const cy = e.y + e.h / 2;
+    const r = e.w / 2;
+    if (e.isBalloon) {
+      ctx.fillStyle = "#e53935";
+      ctx.beginPath();
+      ctx.arc(cx, cy - r * 0.15, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b71c1c";
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.25, cy - r * 0.3, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + r * 0.7);
+      ctx.lineTo(cx, cy + r * 1.3);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#606060";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r * 0.85, cy - r * 0.35);
+      ctx.lineTo(cx + r, cy + r * 0.4);
+      ctx.lineTo(cx + r * 0.45, cy + r);
+      ctx.lineTo(cx - r * 0.55, cy + r * 0.9);
+      ctx.lineTo(cx - r, cy + r * 0.25);
+      ctx.lineTo(cx - r * 0.7, cy - r * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#888888";
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.25, cy - r * 0.15, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+  if (invincible) {
+    ctx.globalAlpha = Math.sin(Date.now() / 60) > 0 ? 1 : 0.25;
+  }
+  ctx.fillStyle = "#42a5f5";
+  ctx.beginPath();
+  ctx.moveTo(0, -player.h / 2);
+  ctx.lineTo(player.w / 2, player.h / 2);
+  ctx.lineTo(player.w / 4, player.h / 3);
+  ctx.lineTo(-player.w / 4, player.h / 3);
+  ctx.lineTo(-player.w / 2, player.h / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#1e88e5";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#81d4fa";
+  ctx.beginPath();
+  ctx.arc(0, -4, 6, 0, Math.PI * 2);
+  ctx.fill();
+  const flameSize = 8 + Math.random() * 6;
+  ctx.fillStyle = "#ff9800";
+  ctx.beginPath();
+  ctx.moveTo(-6, player.h / 2);
+  ctx.lineTo(0, player.h / 2 + flameSize);
+  ctx.lineTo(6, player.h / 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffeb3b";
+  ctx.beginPath();
+  ctx.moveTo(-3, player.h / 2);
+  ctx.lineTo(0, player.h / 2 + flameSize * 0.6);
+  ctx.lineTo(3, player.h / 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "20px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(t("score") + ": " + score, 10, 25);
+  ctx.fillText(t("level") + ": " + level, 10, 50);
+  ctx.fillText(t("best") + ": " + highScore, 10, 75);
+}
+
+let lastTime = 0;
+function loop(time) {
+  const delta = time - lastTime;
+  lastTime = time;
+  update(delta);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script src="../ad.js"></script>
+</body>
+</html>
