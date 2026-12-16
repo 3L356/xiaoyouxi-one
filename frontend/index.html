@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Minigame | Free Casual Mini Games</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        header h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        header p {
+            font-size: 12px;
+            margin: 0;
+            color: #666;
+            text-align: right;
+            line-height: 1.4;
+        }
+
+        .search-box {
+            margin-bottom: 16px;
+        }
+
+        .search-box input {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .game-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .game-card {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,.08);
+        }
+
+        .card-img {
+            width: 100%;
+            height: 140px;
+            background: #0b0f1a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-info {
+            padding: 10px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .card-desc {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        /* 接球预览 */
+        .catch-ball {
+            width: 28px;
+            height: 28px;
+            background: radial-gradient(circle,#ffe066,#ffb32b);
+            border-radius: 50%;
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 22px #ffc13b;
+        }
+
+        .catch-paddle {
+            width: 100px;
+            height: 20px;
+            background: linear-gradient(90deg,#2979ff,#00e5ff);
+            border-radius: 12px;
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 16px #00cfff;
+        }
+
+        /* 贪吃蛇预览 */
+        .snake-segment {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #00e676;
+            border-radius: 3px;
+        }
+
+        .snake-food {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #ff5252;
+            border-radius: 50%;
+        }
+
+        /* 打砖块预览 */
+        .breakout-ball {
+            width: 24px;
+            height: 24px;
+            background: #ffeb3b;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0 0 12px #ffeb3b;
+        }
+
+        .breakout-paddle {
+            width: 90px;
+            height: 18px;
+            background: linear-gradient(90deg,#ff9800,#ff5722);
+            border-radius: 10px;
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .brick {
+            position: absolute;
+            width: 42px;
+            height: 18px;
+            background: linear-gradient(135deg,#f44336,#e91e63);
+            border-radius: 4px;
+        }
+
+        /* 消消乐预览 */
+        .gem {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,.2);
+        }
+
+        .gem-1 { background: #ff5252; }
+        .gem-2 { background: #2196f3; }
+        .gem-3 { background: #4caf50; }
+        .gem-4 { background: #ffeb3b; }
+
+        /* 跑酷预览 */
+        .runner-player {
+            width: 36px;
+            height: 44px;
+            background: #ff9800;
+            border-radius: 8px;
+            position: absolute;
+            bottom: 18px;
+            left: 26px;
+        }
+
+        .runner-obstacle {
+            width: 28px;
+            height: 28px;
+            background: #f44336;
+            border-radius: 6px;
+            position: absolute;
+            bottom: 18px;
+        }
+
+        /* 飞机射击预览 */
+        .player-plane {
+            width: 32px;
+            height: 42px;
+            background: linear-gradient(180deg,#03a9f4,#0288d1);
+            border-radius: 12px 12px 8px 8px;
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .bullet {
+            width: 6px;
+            height: 18px;
+            background: #ffeb3b;
+            border-radius: 3px;
+            position: absolute;
+        }
+
+        .enemy-plane {
+            width: 28px;
+            height: 36px;
+            background: linear-gradient(180deg,#f44336,#c62828);
+            border-radius: 8px;
+            position: absolute;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1 id="site-title">Play Minigame</h1>
+            </div>
+            <div class="header-right">
+                <p id="site-sub">Free casual mini<br>games</p>
+            </div>
+        </header>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search games...">
+        </div>
+
+        <div class="game-list" id="gameList">
+            <!-- JS自动渲染游戏卡片 -->
+        </div>
+    </div>
+
+    <script src="lang.js"></script>
+    <script>
+    const GAME_LIST = [
+        {
+            i18nTitle: "catch_title",
+            i18nDesc: "catch_desc",
+            url: "games/catch-ball.html",
+            previewType: "catch"
+        },
+        {
+            i18nTitle: "snake_title",
+            i18nDesc: "snake_desc",
+            url: "games/snakeall.html",
+            previewType: "snake"
+        },
+        {
+            i18nTitle: "breakout_title",
+            i18nDesc: "breakout_desc",
+            url: "games/breakout.html",
+            previewType: "breakout"
+        },
+        {
+            i18nTitle: "match3_title",
+            i18nDesc: "match3_desc",
+            url: "games/match3.html",
+            previewType: "match3"
+        },
+        {
+            i18nTitle: "runner_title",
+            i18nDesc: "runner_desc",
+            url: "games/runner.html",
+            previewType: "runner"
+        },
+        {
+            i18nTitle: "shoot_plane_title",
+            i18nDesc: "shoot_plane_desc",
+            url: "games/shoot-plane.html",
+            previewType: "shoot-plane"
+        }
+    ];
+
+    const gameListEl = document.getElementById('gameList');
+    const searchInput = document.getElementById('searchInput');
+
+    function t(key){
+        if(window.langPack && langPack.en && langPack.en[key]){
+            return langPack.en[key];
+        }
+        return key;
+    }
+
+    function render(list) {
+        gameListEl.innerHTML = '';
+
+        list.forEach(game=>{
+            const card = document.createElement('a');
+            card.className = 'game-card';
+            card.href = game.url;
+
+            card.innerHTML = `
+                <div class="card-img">
+                    ${getPreviewHTML(game)}
+                </div>
+                <div class="card-info">
+                    <div class="card-title" data-i18n="${game.i18nTitle}">${t(game.i18nTitle)}</div>
+                    <div class="card-desc" data-i18n="${game.i18nDesc}">${t(game.i18nDesc)}</div>
+                </div>
+            `;
+
+            gameListEl.appendChild(card);
+
+            const preview = card.querySelector('.card-img');
+
+            if(game.previewType === "catch") runCatchPreview(preview);
+            if(game.previewType === "snake") runSnakePreview(preview);
+            if(game.previewType === "breakout") runBreakoutPreview(preview);
+            if(game.previewType === "match3") runMatch3Preview(preview);
+            if(game.previewType === "runner") runRunnerPreview(preview);
+            if(game.previewType === "shoot-plane") runShootPlanePreview(preview);
+        });
+
+        if(typeof renderLang === "function"){
+            renderLang();
+        }
+    }
+
+    function getPreviewHTML(game){
+        switch(game.previewType){
+            case "catch":
+                return `
+                    <div class="catch-ball"></div>
+                    <div class="catch-paddle"></div>
+                `;
+            case "snake":
+                return `
+                    <div class="snake-food"></div>
+                `;
+            case "breakout":
+                return `
+                    <div class="breakout-ball"></div>
+                    <div class="breakout-paddle"></div>
+                    <div class="brick" style="left:10px;top:12px;"></div>
+                    <div class="brick" style="left:58px;top:12px;"></div>
+                    <div class="brick" style="left:106px;top:12px;"></div>
+                    <div class="brick" style="left:10px;top:38px;"></div>
+                    <div class="brick" style="left:58px;top:38px;"></div>
+                    <div class="brick" style="left:106px;top:38px;"></div>
+                `;
+            case "match3":
+                return `
+                    <div class="gem gem-1" style="left:18px;top:24px;"></div>
+                    <div class="gem gem-2" style="left:54px;top:24px;"></div>
+                    <div class="gem gem-3" style="left:90px;top:24px;"></div>
+                    <div class="gem gem-4" style="left:18px;top:66px;"></div>
+                    <div class="gem gem-1" style="left:54px;top:66px;"></div>
+                    <div class="gem gem-2" style="left:90px;top:66px;"></div>
+                `;
+            case "runner":
+                return `
+                    <div class="runner-player"></div>
+                    <div class="runner-obstacle"></div>
+                `;
+            case "shoot-plane":
+                return `
+                    <div class="player-plane"></div>
+                `;
+            default:
+                return `<div style="padding:50px;text-align:center;font-size:42px;">🎮</div>`;
+        }
+    }
+
+    // 接球动态预览
+    function runCatchPreview(wrap){
+        const ball = wrap.querySelector('.catch-ball');
+        const paddle = wrap.querySelector('.catch-paddle');
+        let y = 30;
+        let vy = 1.8;
+        let px = 50;
+        let dir = 1;
+
+        setInterval(()=>{
+            y += vy;
+            if(y > 100){
+                y = 100;
+                vy = -Math.abs(vy);
+            }
+            if(y < 30){
+                y = 30;
+                vy = Math.abs(vy);
+            }
+            ball.style.top = y + 'px';
+
+            px += dir * 1.2;
+            if(px > 90) dir = -1;
+            if(px < 10) dir = 1;
+            paddle.style.left = px + '%';
+            ball.style.left = px + '%';
+        }, 40);
+    }
+
+    // 贪吃蛇动态预览
+    function runSnakePreview(wrap){
+        const food = wrap.querySelector('.snake-food');
+        let snake = [{x:0,y:3}];
+        let dir = 1;
+        const size = 14;
+
+        setInterval(()=>{
+            wrap.querySelectorAll('.snake-segment').forEach(el=>el.remove());
+
+            const head = {...snake[0]};
+            head.x += dir;
+
+            if(head.x >= 10) dir = -1;
+            if(head.x <= 0) dir = 1;
+
+            snake.unshift(head);
+            snake.pop();
+
+            snake.forEach(seg=>{
+                const div = document.createElement('div');
+                div.className = 'snake-segment';
+                div.style.left = seg.x * size + 'px';
+                div.style.top = seg.y * size + 'px';
+                wrap.appendChild(div);
+            });
+
+            food.style.left = 9 * size + 'px';
+            food.style.top = 3 * size + 'px';
+        }, 120);
+    }
+
+    // 打砖块动态预览
+    function runBreakoutPreview(wrap){
+        const ball = wrap.querySelector('.breakout-ball');
+        const paddle = wrap.querySelector('.breakout-paddle');
+        let x = 60;
+        let y = 90;
+        let vx = 2.2;
+        let vy = -2.2;
+        let px = 50;
+        let dir = 1;
+
+        setInterval(()=>{
+            x += vx;
+            y += vy;
+
+            if(x > 126 || x < 10) vx = -vx;
+            if(y < 10) vy = -vy;
+            if(y > 110){
+                y = 110;
+                vy = -Math.abs(vy);
+            }
+
+            ball.style.left = x + 'px';
+            ball.style.top = y + 'px';
+
+            px += dir * 1.5;
+            if(px > 85) dir = -1;
+            if(px < 15) dir = 1;
+            paddle.style.left = px + '%';
+        }, 40);
+    }
+
+    // 消消乐动态预览
+    function runMatch3Preview(wrap){
+        const gems = wrap.querySelectorAll('.gem');
+        const colors = ['gem-1','gem-2','gem-3','gem-4'];
+
+        setInterval(()=>{
+            gems.forEach(gem=>{
+                const current = colors.findIndex(c => gem.classList.contains(c));
+                const next = (current + 1) % colors.length;
+                gem.classList.remove(colors[current]);
+                gem.classList.add(colors[next]);
+            });
+        }, 900);
+
+        setInterval(()=>{
+            gems.forEach(gem=>{
+                gem.style.transform = `translateY(${Math.random() * 4}px)`;
+            });
+        }, 300);
+    }
+
+    // 跑酷动态预览
+    function runRunnerPreview(wrap){
+        const player = wrap.querySelector('.runner-player');
+        const obstacle = wrap.querySelector('.runner-obstacle');
+        let jump = 0;
+        let vy = 0;
+        let ox = 130;
+
+        setInterval(()=>{
+            vy += 0.6;
+            jump -= vy;
+
+            if(jump < 0){
+                jump = 0;
+                vy = 0;
+            }
+
+            player.style.transform = `translateY(-${jump}px)`;
+
+            ox -= 1.8;
+            if(ox < -30) ox = 130;
+            obstacle.style.left = ox + 'px';
+
+            if(Math.random() < 0.08 && jump < 5){
+                vy = -10;
+            }
+        }, 50);
+    }
+
+    // 飞机射击动态预览
+    function runShootPlanePreview(wrap){
+        const player = wrap.querySelector('.player-plane');
+        let bullets = [];
+        let enemies = [];
+        let px = 50;
+        let dir = 1;
+
+        setInterval(()=>{
+            px += dir * 1.2;
+            if(px > 65) dir = -1;
+            if(px < 35) dir = 1;
+            player.style.left = px + '%';
+        }, 40);
+
+        setInterval(()=>{
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = px + '%';
+            bullet.style.top = '100px';
+            wrap.appendChild(bullet);
+            bullets.push(bullet);
+        }, 180);
+
+        setInterval(()=>{
+            bullets = bullets.filter(bullet=>{
+                const top = parseFloat(bullet.style.top);
+                bullet.style.top = (top - 5) + 'px';
+                if(top < -20){
+                    bullet.remove();
+                    return false;
+                }
+                return true;
+            });
+        }, 40);
+
+        setInterval(()=>{
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy-plane';
+            enemy.style.left = Math.random() * 100 + '%';
+            enemy.style.top = '-40px';
+            wrap.appendChild(enemy);
+            enemies.push(enemy);
+        }, 1200);
+
+        setInterval(()=>{
+            enemies = enemies.filter(enemy=>{
+                const top = parseFloat(enemy.style.top);
+                enemy.style.top = (top + 2.2) + 'px';
+                if(top > 140){
+                    enemy.remove();
+                    return false;
+                }
+                return true;
+            });
+        }, 40);
+    }
+
+    function searchGame(keyword) {
+        const kw = keyword.toLowerCase().trim();
+
+        const filter = GAME_LIST.filter(g=>{
+            const title = t(g.i18nTitle).toLowerCase();
+            const desc = t(g.i18nDesc).toLowerCase();
+            const file = g.url.toLowerCase();
+
+            return title.includes(kw) || desc.includes(kw) || file.includes(kw);
+        });
+
+        render(filter);
+    }
+
+    render(GAME_LIST);
+
+    searchInput.addEventListener('input', (e)=>{
+        searchGame(e.target.value);
+    });
+    </script>
+
+    <script src="g.js"></script>
+</body>
+</html>
